@@ -1,116 +1,190 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { CalendarDays, CheckCircle2, Flame, Trophy, XCircle } from "lucide-react";
 import { Disclaimer } from "../../components/common/Disclaimer.tsx";
 import { Button, buttonClass } from "../../components/ui/Button.tsx";
-import { Card, Stat } from "../../components/ui/Card.tsx";
+import { Card } from "../../components/ui/Card.tsx";
+import { Heatmap, HeatmapLegend, HEAT_TONE } from "../../components/ui/Heatmap.tsx";
+import { ProgressRing } from "../../components/ui/ProgressRing.tsx";
 import { useAppData } from "../../context/app-data.ts";
 import type { RecordDraft } from "../../context/app-data.ts";
 import { RecordDialog } from "../fasting/RecordDialog.tsx";
 import { categoryName } from "../../services/categories.ts";
+import { dayTone } from "../../services/dayStatus.ts";
 import { completedCount, periodStats } from "../../services/statistics.ts";
+import { fastingStreaks } from "../../services/streaks.ts";
 import { activeSchedule, plannedDayType, upcomingFastingDates } from "../../services/schedules.ts";
-import { formatLongDate, formatMediumDate, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
+import { addDays, formatLongDate, formatMediumDate, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
 import { formatPercent } from "../../lib/format.ts";
+import { cx } from "../../lib/cx.ts";
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function greeting(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
 export function DashboardPage() {
   const data = useAppData();
-  const today = todayISO();
-  const now = new Date();
-  const month = monthBounds(now.getFullYear(), now.getMonth() + 1);
-  const year = yearBounds(now.getFullYear());
+  const [today] = useState(() => todayISO());
+  const [hour] = useState(() => new Date().getHours());
+  const year = Number(today.slice(0, 4));
+  const monthNumber = Number(today.slice(5, 7));
+  const month = monthBounds(year, monthNumber);
+  const yearRange = yearBounds(year);
   const plan = plannedDayType(data.schedules, today);
   const monthStats = month && periodStats(data.schedules, data.records, month.start, month.end, today);
-  const yearStats = year && periodStats(data.schedules, data.records, year.start, year.end, today);
-  const upcoming = upcomingFastingDates(data.schedules, today, 3).filter((date) => date !== today);
-  const todayRecords = data.records.filter((record) => record.date === today);
-  const daudRecord = todayRecords.find((record) => record.categoryId === "puasa_daud");
+  const yearStats = yearRange && periodStats(data.schedules, data.records, yearRange.start, yearRange.end, today);
+  const streaks = fastingStreaks(data.schedules, data.records, today);
+  const upcoming = upcomingFastingDates(data.schedules, today, 4).filter((date) => date !== today).slice(0, 3);
+  const daudRecord = data.records.find((record) => record.date === today && record.categoryId === "puasa_daud");
   const [draft, setDraft] = useState<RecordDraft | null>(null);
+  const hasSchedule = activeSchedule(data.schedules) !== null;
+
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const monday = addDays(today, -weekday);
+  const week = WEEKDAYS.map((label, index) => {
+    const date = addDays(monday, index);
+    const dayRecords = data.records.filter((record) => record.date === date);
+    return { label, date, tone: dayTone(plannedDayType(data.schedules, date), dayRecords) };
+  });
 
   const recent = [...data.records]
-    .sort((left, right) => right.date.localeCompare(left.date) || right.updatedAt.localeCompare(left.updatedAt))
-    .slice(0, 6);
+    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 5);
 
-  const openToday = () => {
+  const openToday = (status: "completed" | "missed" = "completed") =>
     setDraft({
       id: daudRecord?.id,
       date: today,
-      categoryId: daudRecord?.categoryId ?? "puasa_daud",
-      status: daudRecord?.status ?? "completed",
+      categoryId: "puasa_daud",
+      status: daudRecord?.status ?? status,
       notes: daudRecord?.notes ?? "",
     });
-  };
+
+  const heading = plan === "fasting" ? "Fasting day" : plan === "rest" ? "Rest day" : "No schedule yet";
+  const sub = !hasSchedule
+    ? "Set your Puasa Daud start date to generate the alternating pattern."
+    : daudRecord?.status === "completed"
+      ? "Marked completed. May it be accepted."
+      : daudRecord?.status === "missed"
+        ? "Marked missed. Later fasting days stay on the same pattern."
+        : plan === "fasting"
+          ? "Planned for today. It stays unrecorded until you save it."
+          : "Nothing planned for Puasa Daud today.";
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-medium tracking-[0.16em] text-accent uppercase">Today</p>
-        <h1 className="font-display text-4xl text-ink sm:text-5xl">{formatLongDate(today)}</h1>
-        {data.profile.displayName ? (
-          <p className="mt-2 text-sm text-muted">Recorded for {data.profile.displayName}</p>
-        ) : null}
+    <div className="space-y-5">
+      <header className="px-1">
+        <p className="text-sm text-muted">
+          {greeting(hour)}
+          {data.profile.displayName ? `, ${data.profile.displayName}` : ""}
+        </p>
+        <h1 className="font-display text-3xl text-ink sm:text-4xl">{formatLongDate(today)}</h1>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <article className="rounded-3xl bg-[#174C3C] p-6 text-[#F7F4EB] sm:p-8 lg:col-span-2">
-          <p className="text-xs tracking-[0.16em] text-[#DDE8DC] uppercase">Puasa Daud</p>
-          <h2 className="mt-3 font-display text-4xl">
-            {plan === "fasting" ? "Fasting" : plan === "rest" ? "Rest" : "No schedule"}
-          </h2>
-          <span className="mt-4 block h-px w-10 bg-[#C6A45A]" />
-          <p className="mt-4 max-w-xl text-sm leading-6 text-[#E7F0E8]">
-            {plan === null
-              ? "Choose a starting date to generate the alternating pattern."
-              : daudRecord?.status === "completed"
-                ? "Marked completed. The following days stay on the same pattern."
-                : daudRecord?.status === "missed"
-                  ? "Marked missed. Later fasting days do not move."
-                  : plan === "fasting"
-                    ? "This day is on your plan. It stays unfinished until you record it."
-                    : "Nothing is planned for Puasa Daud today."}
-          </p>
-          {upcoming[0] ? (
-            <p className="mt-4 text-sm text-[#F7F4EB]">
-              Next fasting day: <span className="text-[#E0C37A]">{formatMediumDate(upcoming[0])}</span>
-              {upcoming[1] ? <span className="text-[#DDE8DC]"> · then {formatMediumDate(upcoming[1])}</span> : null}
-            </p>
-          ) : plan === "fasting" && upcoming.length === 0 ? null : null}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button variant="inverse" onClick={openToday}>
-              Record fasting
-            </Button>
-            {activeSchedule(data.schedules) ? (
-              <Link to="/calendar" className="rounded-full px-4 py-2.5 text-sm text-[#F7F4EB] underline-offset-4 hover:underline">
-                Open calendar
-              </Link>
-            ) : (
-              <Link to="/settings#schedule" className="rounded-full px-4 py-2.5 text-sm text-[#F7F4EB] underline-offset-4 hover:underline">
-                Set up Puasa Daud
-              </Link>
-            )}
+      <section
+        aria-label="Today"
+        className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#174C3C] via-[#1A5744] to-[#0E3328] p-6 text-[#F7F4EB] shadow-lg sm:p-8"
+      >
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-10 -right-10 h-64 w-64 text-white opacity-[0.06]">
+          <path d="M120 20a80 80 0 1 0 0 160 66 66 0 1 1 0-160z" fill="currentColor" />
+        </svg>
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="max-w-md">
+            <p className="text-xs tracking-[0.18em] text-[#DDE8DC] uppercase">Puasa Daud today</p>
+            <h2 className="mt-2 font-display text-4xl sm:text-5xl">{heading}</h2>
+            <span className="mt-4 block h-px w-10 bg-[#C6A45A]" />
+            <p className="mt-4 text-sm leading-6 text-[#E7F0E8]">{sub}</p>
+            {upcoming[0] ? (
+              <p className="mt-3 text-sm">
+                Next fasting: <span className="text-[#E0C37A]">{formatMediumDate(upcoming[0])}</span>
+                {upcoming[1] ? <span className="text-[#DDE8DC]"> · {formatMediumDate(upcoming[1])}</span> : null}
+              </p>
+            ) : null}
           </div>
-        </article>
+          <div className="flex flex-col items-center gap-2 text-[#F7F4EB]">
+            <ProgressRing value={monthStats?.completionRate ?? null} size={120} stroke={10} label="Completion this month" />
+            <p className="text-xs text-[#DDE8DC]">This month</p>
+          </div>
+        </div>
+        <div className="relative mt-6 flex flex-wrap items-center gap-3">
+          {hasSchedule ? (
+            daudRecord ? (
+              <Button variant="inverse" onClick={() => openToday()}>
+                Edit today's record
+              </Button>
+            ) : (
+              <>
+                <Button variant="inverse" onClick={() => openToday("completed")}>
+                  <CheckCircle2 size={16} aria-hidden="true" /> Record fasting
+                </Button>
+                {plan === "fasting" ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2.5 text-sm hover:bg-white/10"
+                    onClick={() => openToday("missed")}
+                  >
+                    <XCircle size={16} aria-hidden="true" /> Mark missed
+                  </button>
+                ) : null}
+              </>
+            )
+          ) : (
+            <Link to="/settings#schedule" className={buttonClass("inverse")}>
+              Set up Puasa Daud
+            </Link>
+          )}
+        </div>
+      </section>
 
-        <Card className="flex flex-col justify-between gap-6">
-          <Stat label="Completed" value={String(completedCount(data.records))} detail="All fasting categories" />
-          <Stat
-            label="This month"
-            value={monthStats ? formatPercent(monthStats.completionRate) : "—"}
-            detail={
-              monthStats
-                ? `${monthStats.completedOnPlan} completed · ${monthStats.missed} missed · ${monthStats.scheduled} scheduled`
-                : undefined
-            }
-          />
-          <Stat
-            label="This year"
-            value={yearStats ? String(yearStats.completedOnPlan) : "—"}
-            detail={yearStats ? `${formatPercent(yearStats.completionRate)} of planned days so far` : undefined}
-          />
-        </Card>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile icon={<Flame size={18} />} label="Current streak" value={String(streaks.current)} unit="fasts" />
+        <Tile icon={<Trophy size={18} />} label="Longest streak" value={String(streaks.longest)} unit="fasts" />
+        <Tile icon={<CheckCircle2 size={18} />} label="Total completed" value={String(completedCount(data.records))} unit="days" />
+        <Tile
+          icon={<CalendarDays size={18} />}
+          label="This year"
+          value={yearStats ? formatPercent(yearStats.completionRate) : "—"}
+          unit={yearStats ? `${yearStats.completedOnPlan}/${yearStats.scheduledToDate} planned` : ""}
+        />
       </div>
 
       <Card>
         <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="font-display text-2xl text-ink">This week</h2>
+          <Link to="/calendar" className={buttonClass("ghost", "px-3 py-2")}>
+            Calendar
+          </Link>
+        </div>
+        <ul className="grid grid-cols-7 gap-2 text-center">
+          {week.map((day) => (
+            <li key={day.date}>
+              <Link
+                to={`/calendar?date=${day.date}`}
+                aria-label={formatLongDate(day.date)}
+                className={cx("flex flex-col items-center gap-2 rounded-2xl py-2.5 hover:bg-muted-surface", day.date === today && "bg-muted-surface")}
+              >
+                <span className="text-[11px] text-muted">{day.label}</span>
+                <span className={cx("h-8 w-8 rounded-full", HEAT_TONE[day.tone])} />
+                <span className={cx("text-xs", day.date === today ? "font-semibold text-ink" : "text-muted")}>{Number(day.date.slice(-2))}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Last 26 weeks</h2>
+        <p className="mt-1 mb-4 text-sm text-muted">Each square is a day. Hover for details.</p>
+        <Heatmap schedules={data.schedules} records={data.records} today={today} />
+        <HeatmapLegend />
+      </Card>
+
+      <Card>
+        <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-ink">Recent activity</h2>
           <Link to="/records" className={buttonClass("ghost", "px-3 py-2")}>
             All records
@@ -121,22 +195,29 @@ export function DashboardPage() {
         ) : (
           <ul className="divide-y divide-line">
             {recent.map((record) => (
-              <li key={record.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+              <li key={record.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
                   <Link to={`/calendar?date=${record.date}`} className="text-sm font-medium text-ink hover:underline">
                     {formatMediumDate(record.date)}
                   </Link>
-                  <p className="text-sm text-muted">
-                    {categoryName(data.categories, record.categoryId)} · {record.status === "completed" ? "Completed" : "Missed"}
-                  </p>
+                  <p className="text-sm text-muted">{categoryName(data.categories, record.categoryId)}</p>
                 </div>
-                {record.notes ? <p className="max-w-sm text-sm text-muted">{record.notes}</p> : null}
+                <span
+                  className={cx(
+                    "rounded-full px-3 py-1 text-xs font-medium",
+                    record.status === "completed"
+                      ? "bg-[#E5F4EA] text-[#145C38] dark:bg-[#1A3A2C] dark:text-[#B7E2C8]"
+                      : "bg-[#F8E8E4] text-[#8C2F2F] dark:bg-[#3A2222] dark:text-[#F0C2C2]",
+                  )}
+                >
+                  {record.status === "completed" ? "Completed" : "Missed"}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </Card>
-      <Disclaimer />
+      <Disclaimer className="px-1" />
       <RecordDialog
         draft={draft}
         categories={data.categories}
@@ -144,6 +225,19 @@ export function DashboardPage() {
         onSubmit={data.saveRecord}
         onDelete={data.deleteRecord}
       />
+    </div>
+  );
+}
+
+function Tile({ icon, label, value, unit }: { icon: React.ReactNode; label: string; value: string; unit: string }) {
+  return (
+    <div className="rounded-3xl border border-line bg-surface p-4">
+      <div className="flex items-center gap-2 text-accent">
+        {icon}
+        <span className="text-xs tracking-wide text-muted">{label}</span>
+      </div>
+      <p className="mt-3 font-display text-4xl text-ink">{value}</p>
+      <p className="text-xs text-muted">{unit}</p>
     </div>
   );
 }

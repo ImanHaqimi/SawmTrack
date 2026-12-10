@@ -119,3 +119,15 @@ test("navigation is reachable on every page", async ({ page }) => {
     await expect(page.locator("main h1")).toBeVisible();
   }
 });
+
+test("dashboard shows today's plan, records it and updates the streak", async ({ page }) => {
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  await createSchedule(page, iso);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Fasting day" })).toBeVisible();
+  await page.getByRole("button", { name: "Record fasting" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save record" }).click();
+  await expect(page.getByText("Marked completed. May it be accepted.")).toBeVisible();
+  await expect(page.getByText("Current streak").locator("..").locator("..")).toContainText("1");
+});
