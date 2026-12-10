@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --c-canvas: #f7f4eb;
+  --c-surface: #fffdf8;
+  --c-muted-surface: #eef1e8;
+  --c-ink: #17231e;
+  --c-muted: #55645c;
+  --c-line: #dcd9cc;
+  --c-primary: #174c3c;
+  --c-primary-fg: #f7f4eb;
+  --c-accent: #8a6d25;
+}
+
+.dark {
+  --c-canvas: #0f1815;
+  --c-surface: #16231e;
+  --c-muted-surface: #1d2d27;
+  --c-ink: #eef2ea;
+  --c-muted: #a3b2a9;
+  --c-line: #2b3d35;
+  --c-primary: #6fb99a;
+  --c-primary-fg: #0f1815;
+  --c-accent: #d9bb73;
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-muted-surface: var(--c-muted-surface);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-primary: var(--c-primary);
+  --color-primary-fg: var(--c-primary-fg);
+  --color-accent: var(--c-accent);
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}

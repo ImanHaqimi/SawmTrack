@@ -1,0 +1,14 @@
+{
+  "name": "SawmTrack",
+  "short_name": "SawmTrack",
+  "description": "Personal Islamic fasting tracker focused on Puasa Daud.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EB",
+  "theme_color": "#174C3C",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

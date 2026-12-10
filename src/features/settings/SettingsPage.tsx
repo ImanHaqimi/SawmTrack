@@ -1,0 +1,259 @@
+import { useState } from "react";
+import { PageHeader } from "../../components/common/PageHeader.tsx";
+import { Disclaimer } from "../../components/common/Disclaimer.tsx";
+import { Button } from "../../components/ui/Button.tsx";
+import { Card } from "../../components/ui/Card.tsx";
+import { Choice, Field, controlClass } from "../../components/ui/Field.tsx";
+import { ConfirmDialog } from "../../components/ui/Modal.tsx";
+import { useAppData } from "../../context/app-data.ts";
+import { downloadBackup } from "../../repositories/backup.ts";
+import { parseBackup } from "../../repositories/normalize.ts";
+import { activeSchedule } from "../../services/schedules.ts";
+import { formatMediumDate, todayISO } from "../../lib/dates.ts";
+import { LIMITS } from "../../lib/limits.ts";
+import type { DayType, ThemePreference } from "../../types/domain.ts";
+
+const THEMES: Array<{ value: ThemePreference; label: string }> = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+export function SettingsPage() {
+  const data = useAppData();
+  const active = activeSchedule(data.schedules);
+  const [name, setName] = useState(data.profile.displayName);
+  const [startDate, setStartDate] = useState(active?.startDate ?? todayISO());
+  const [startType, setStartType] = useState<DayType>(active?.startDayType ?? "fasting");
+  const [pauseOn, setPauseOn] = useState(todayISO());
+  const [scheduleMessage, setScheduleMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [categoryName, setCategoryName] = useState("");
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [backupMessage, setBackupMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<ReturnType<typeof parseBackup> | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const customCategories = data.categories.filter((category) => !category.builtIn);
+
+  const report = (message: string | null, success: string) =>
+    setScheduleMessage(message ? { ok: false, text: message } : { ok: true, text: success });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader eyebrow="Settings" title="Settings" description="Preferences, schedule and your data." />
+
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Profile</h2>
+        <form
+          className="mt-4 flex max-w-md flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            data.setDisplayName(name);
+          }}
+        >
+          <div className="min-w-48 flex-1">
+            <Field label="Display name (optional)">
+              <input className={controlClass} maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          <Button type="submit">Save</Button>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 id="schedule" className="font-display text-2xl text-ink">
+          Puasa Daud schedule
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          {active
+            ? `Active since ${formatMediumDate(active.startDate)}, starting on a ${active.startDayType === "fasting" ? "fasting" : "rest"} day.`
+            : "No active schedule."}{" "}
+          Changing the schedule ends the current one the day before the new start. Saved records are never edited.
+        </p>
+        <form
+          className="mt-4 grid max-w-md gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            report(data.createSchedule(startDate, startType), "Schedule saved.");
+          }}
+        >
+          <Field label="Start date">
+            <input className={controlClass} type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Start day type">
+            <Choice pressed={startType === "fasting"} onClick={() => setStartType("fasting")}>
+              Fasting day
+            </Choice>
+            <Choice pressed={startType === "rest"} onClick={() => setStartType("rest")}>
+              Rest day
+            </Choice>
+          </div>
+          <Button type="submit">{active ? "Replace schedule" : "Create schedule"}</Button>
+        </form>
+        {active ? (
+          <form
+            className="mt-6 flex max-w-md flex-wrap items-end gap-3 border-t border-line pt-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              report(data.pauseSchedule(pauseOn), "Schedule paused.");
+            }}
+          >
+            <div className="min-w-48 flex-1">
+              <Field label="Pause from" hint="The schedule ends the day before.">
+                <input className={controlClass} type="date" required value={pauseOn} onChange={(e) => setPauseOn(e.target.value)} />
+              </Field>
+            </div>
+            <Button variant="secondary" type="submit">
+              Pause schedule
+            </Button>
+          </form>
+        ) : null}
+        {scheduleMessage ? (
+          <p role="status" className={`mt-4 text-sm ${scheduleMessage.ok ? "text-primary" : "text-[#8C2F2F]"}`}>
+            {scheduleMessage.text}
+          </p>
+        ) : null}
+      </Card>
+
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Appearance and language</h2>
+        <div className="mt-4 grid max-w-md grid-cols-3 gap-2" role="group" aria-label="Theme">
+          {THEMES.map((theme) => (
+            <Choice key={theme.value} pressed={data.settings.theme === theme.value} onClick={() => data.setSettings({ theme: theme.value })}>
+              {theme.label}
+            </Choice>
+          ))}
+        </div>
+        <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
+          <Field label="Calendar" hint="Hijri dates need a verified source and are not available yet.">
+            <select className={controlClass} value="gregorian" disabled>
+              <option value="gregorian">Gregorian</option>
+            </select>
+          </Field>
+          <Field label="Language" hint="Malay is planned.">
+            <select className={controlClass} value="en" disabled>
+              <option value="en">English</option>
+            </select>
+          </Field>
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Fasting categories</h2>
+        <form
+          className="mt-4 flex max-w-md flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const message = data.addCategory(categoryName);
+            setCategoryError(message);
+            if (!message) setCategoryName("");
+          }}
+        >
+          <div className="min-w-48 flex-1">
+            <Field label="Add custom category">
+              <input className={controlClass} maxLength={LIMITS.category} value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
+            </Field>
+          </div>
+          <Button type="submit">Add</Button>
+        </form>
+        {categoryError ? <p role="alert" className="mt-2 text-sm text-[#8C2F2F]">{categoryError}</p> : null}
+        {customCategories.length > 0 ? (
+          <ul className="mt-4 max-w-md divide-y divide-line">
+            {customCategories.map((category) => (
+              <li key={category.id} className="flex items-center justify-between py-2 text-sm text-ink">
+                {category.name}
+                <Button variant="ghost" onClick={() => setCategoryError(data.deleteCategory(category.id))}>
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Card>
+
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Your data</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+          Everything is stored on this device only. Export a backup before clearing browser data.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            onClick={() =>
+              downloadBackup({
+                profile: data.profile,
+                settings: data.settings,
+                schedules: data.schedules,
+                records: data.records,
+                categories: data.categories,
+                journals: data.journals,
+              })
+            }
+          >
+            Export backup (JSON)
+          </Button>
+          <label className="inline-flex cursor-pointer items-center rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-muted-surface focus-within:outline-2">
+            Import backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                if (file.size > 10_000_000) {
+                  setBackupMessage({ ok: false, text: "That file is too large to be a backup." });
+                  return;
+                }
+                file
+                  .text()
+                  .then((text) => {
+                    const result = parseBackup(JSON.parse(text) as unknown);
+                    if (!result.ok) setBackupMessage({ ok: false, text: result.error });
+                    else setPendingImport(result);
+                  })
+                  .catch(() => setBackupMessage({ ok: false, text: "That file could not be read as JSON." }));
+              }}
+            />
+          </label>
+          <Button variant="danger" onClick={() => setConfirmReset(true)}>
+            Delete all data
+          </Button>
+        </div>
+        {backupMessage ? (
+          <p role="status" className={`mt-4 text-sm ${backupMessage.ok ? "text-primary" : "text-[#8C2F2F]"}`}>
+            {backupMessage.text}
+          </p>
+        ) : null}
+      </Card>
+      <Disclaimer />
+
+      <ConfirmDialog
+        open={pendingImport !== null}
+        title="Replace your data with this backup?"
+        body="Records, schedules and journal entries currently on this device will be replaced."
+        confirmLabel="Replace data"
+        onClose={() => setPendingImport(null)}
+        onConfirm={() => {
+          if (pendingImport?.ok) {
+            data.importSnapshot(pendingImport.snapshot);
+            setBackupMessage({ ok: true, text: "Backup imported." });
+          }
+          setPendingImport(null);
+        }}
+      />
+      <ConfirmDialog
+        open={confirmReset}
+        title="Delete all data?"
+        body="All records, schedules, journal entries and custom categories on this device will be permanently deleted. Export a backup first if you may need it."
+        confirmLabel="Delete everything"
+        onClose={() => setConfirmReset(false)}
+        onConfirm={() => {
+          data.resetAll();
+          setConfirmReset(false);
+          setBackupMessage({ ok: true, text: "All data deleted." });
+        }}
+      />
+    </div>
+  );
+}
