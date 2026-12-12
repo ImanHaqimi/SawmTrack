@@ -131,3 +131,14 @@ test("dashboard shows today's plan, records it and updates the streak", async ({
   await expect(page.getByText("Marked completed. May it be accepted.")).toBeVisible();
   await expect(page.getByText("Current streak").locator("..").locator("..")).toContainText("1");
 });
+
+test("calendar reminders export downloads an .ics file", async ({ page }) => {
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  await createSchedule(page, iso);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download calendar reminders (.ics)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^sawmtrack-reminders-\d{4}-\d{2}-\d{2}\.ics$/);
+  await expect(page.getByText(/Downloaded \d+ fasting days with reminders\./)).toBeVisible();
+});

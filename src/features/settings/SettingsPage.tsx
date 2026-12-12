@@ -9,6 +9,7 @@ import { useAppData } from "../../context/app-data.ts";
 import { downloadBackup } from "../../repositories/backup.ts";
 import { parseBackup } from "../../repositories/normalize.ts";
 import { activeSchedule } from "../../services/schedules.ts";
+import { buildFastingIcs, downloadIcs, fastingDatesToExport } from "../../services/calendarExport.ts";
 import { formatMediumDate, todayISO } from "../../lib/dates.ts";
 import { LIMITS } from "../../lib/limits.ts";
 import type { DayType, ThemePreference } from "../../types/domain.ts";
@@ -26,6 +27,9 @@ export function SettingsPage() {
   const [startDate, setStartDate] = useState(active?.startDate ?? todayISO());
   const [startType, setStartType] = useState<DayType>(active?.startDayType ?? "fasting");
   const [pauseOn, setPauseOn] = useState(todayISO());
+  const [reminderHour, setReminderHour] = useState(21);
+  const [reminderDays, setReminderDays] = useState(90);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
   const [scheduleMessage, setScheduleMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
@@ -110,6 +114,66 @@ export function SettingsPage() {
         {scheduleMessage ? (
           <p role="status" className={`mt-4 text-sm ${scheduleMessage.ok ? "text-primary" : "text-[#8C2F2F]"}`}>
             {scheduleMessage.text}
+          </p>
+        ) : null}
+      </Card>
+
+      <Card>
+        <h2 id="reminders" className="font-display text-2xl text-ink">
+          Phone reminders
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+          Download your planned fasting days as a calendar file. Import it into Google Calendar, Apple Calendar or
+          Outlook and your phone will remind you the evening before. Re-export and re-import after you change your
+          schedule.
+        </p>
+        <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
+          <Field label="Remind me at">
+            <select className={controlClass} value={reminderHour} onChange={(e) => setReminderHour(Number(e.target.value))}>
+              {[18, 19, 20, 21, 22].map((hour) => (
+                <option key={hour} value={hour}>
+                  {hour}:00 the evening before
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Include">
+            <select className={controlClass} value={reminderDays} onChange={(e) => setReminderDays(Number(e.target.value))}>
+              <option value={30}>Next 30 days</option>
+              <option value={90}>Next 90 days</option>
+              <option value={180}>Next 180 days</option>
+              <option value={365}>Next year</option>
+            </select>
+          </Field>
+        </div>
+        <Button
+          className="mt-4"
+          disabled={!active}
+          onClick={() => {
+            const from = todayISO();
+            const count = fastingDatesToExport(data.schedules, from, reminderDays).length;
+            if (count === 0) {
+              setReminderMessage("No planned fasting days in that period.");
+              return;
+            }
+            downloadIcs(
+              buildFastingIcs(data.schedules, {
+                from,
+                days: reminderDays,
+                reminderHourBefore: reminderHour,
+                now: new Date().toISOString(),
+              }),
+              `sawmtrack-reminders-${from}.ics`,
+            );
+            setReminderMessage(`Downloaded ${count} fasting days with reminders.`);
+          }}
+        >
+          Download calendar reminders (.ics)
+        </Button>
+        {!active ? <p className="mt-2 text-xs text-muted">Create a schedule first.</p> : null}
+        {reminderMessage ? (
+          <p role="status" className="mt-3 text-sm text-primary">
+            {reminderMessage}
           </p>
         ) : null}
       </Card>

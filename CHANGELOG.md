@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.8.0
+- Dashboard redesign: streaks, week strip, progress ring, 26-week heatmap.
+- Phone reminders: export planned fasting days as an .ics calendar file with evening-before alerts.
 - Records, Statistics, Journal and Settings pages.
 - Backup export / import, delete all data.
 - PWA manifest and offline service worker.
@@ -22,3 +24,4 @@
 
 ## 0.1.0
 - Project foundation: React, TypeScript, Vite, Tailwind, navigation shell.
+
