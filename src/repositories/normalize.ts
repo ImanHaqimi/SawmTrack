@@ -54,6 +54,8 @@ export function createDefaultSnapshot(): AppSnapshot {
       theme: "system",
       language: "en",
       calendarDisplay: "gregorian",
+      hijriOffset: 0,
+      qadaOwed: 0,
     },
     schedules: [],
     records: [],
@@ -71,6 +73,11 @@ function unwrap(input: unknown): Record<string, unknown> | null {
   return input;
 }
 
+function clampInt(value: unknown, min: number, max: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
 function readSettings(value: unknown): Settings {
   const source = isRecord(value) ? value : {};
   const theme = source.theme;
@@ -79,7 +86,9 @@ function readSettings(value: unknown): Settings {
   return {
     theme: typeof theme === "string" && THEMES.has(theme as ThemePreference) ? (theme as ThemePreference) : "system",
     language: language === "en" ? ("en" as LanguagePreference) : "en",
-    calendarDisplay: calendarDisplay === "gregorian" ? ("gregorian" as CalendarDisplay) : "gregorian",
+    calendarDisplay: calendarDisplay === "hijri" ? ("hijri" as CalendarDisplay) : ("gregorian" as CalendarDisplay),
+    hijriOffset: clampInt(source.hijriOffset, -2, 2),
+    qadaOwed: clampInt(source.qadaOwed, 0, 1000),
   };
 }
 

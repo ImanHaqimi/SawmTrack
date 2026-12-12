@@ -9,6 +9,8 @@ import { RecordDialog } from "../fasting/RecordDialog.tsx";
 import { categoryName } from "../../services/categories.ts";
 import { dayTone, hasOtherFast } from "../../services/dayStatus.ts";
 import { plannedDayType } from "../../services/schedules.ts";
+import { formatHijri } from "../../services/hijri.ts";
+import { specialDaysFor } from "../../services/sunnah.ts";
 import type { DayTone } from "../../services/dayStatus.ts";
 import {
   WEEKDAY_LABELS,
@@ -140,6 +142,14 @@ export function CalendarPage() {
         <Card>
           <p className="text-xs tracking-[0.16em] text-accent uppercase">Selected day</p>
           <h2 className="mt-2 font-display text-2xl text-ink">{formatLongDate(selected)}</h2>
+          {data.settings.calendarDisplay === "hijri" ? (
+            <p className="mt-1 text-sm text-accent">{formatHijri(selected, data.settings.hijriOffset)}</p>
+          ) : null}
+          {specialDaysFor(selected, data.settings.hijriOffset).length > 0 ? (
+            <p className="mt-2 text-sm text-accent">
+              {specialDaysFor(selected, data.settings.hijriOffset).map((item) => item.label).join(" · ")}
+            </p>
+          ) : null}
           <p className="mt-3 text-sm text-ink">
             Plan: {plan === "fasting" ? "Fasting" : plan === "rest" ? "Rest" : "No Puasa Daud schedule"}
           </p>

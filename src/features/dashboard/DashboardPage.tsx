@@ -13,6 +13,9 @@ import { categoryName } from "../../services/categories.ts";
 import { dayTone } from "../../services/dayStatus.ts";
 import { completedCount, periodStats } from "../../services/statistics.ts";
 import { fastingStreaks } from "../../services/streaks.ts";
+import { formatHijri } from "../../services/hijri.ts";
+import { qadaProgress } from "../../services/qada.ts";
+import { specialDaysFor, upcomingSpecialDays } from "../../services/sunnah.ts";
 import { activeSchedule, plannedDayType, upcomingFastingDates } from "../../services/schedules.ts";
 import { addDays, formatLongDate, formatMediumDate, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
 import { formatPercent } from "../../lib/format.ts";
@@ -42,6 +45,10 @@ export function DashboardPage() {
   const daudRecord = data.records.find((record) => record.date === today && record.categoryId === "puasa_daud");
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const hasSchedule = activeSchedule(data.schedules) !== null;
+  const offset = data.settings.hijriOffset;
+  const todaySpecial = specialDaysFor(today, offset);
+  const specialAhead = upcomingSpecialDays(addDays(today, 1), 4, offset);
+  const qada = qadaProgress(data.settings.qadaOwed, data.records);
 
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   const monday = addDays(today, -weekday);
@@ -83,6 +90,9 @@ export function DashboardPage() {
           {data.profile.displayName ? `, ${data.profile.displayName}` : ""}
         </p>
         <h1 className="font-display text-3xl text-ink sm:text-4xl">{formatLongDate(today)}</h1>
+        {data.settings.calendarDisplay === "hijri" ? (
+          <p className="mt-1 text-sm text-accent">{formatHijri(today, data.settings.hijriOffset)}</p>
+        ) : null}
       </header>
 
       <section
@@ -182,6 +192,70 @@ export function DashboardPage() {
         <Heatmap schedules={data.schedules} records={data.records} today={today} />
         <HeatmapLegend />
       </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <h2 className="font-display text-2xl text-ink">Sunnah and special days</h2>
+          {todaySpecial.length > 0 ? (
+            <p className="mt-2 text-sm text-ink">
+              Today: <span className="text-accent">{todaySpecial.map((item) => item.label).join(" · ")}</span>
+            </p>
+          ) : null}
+          <ul className="mt-3 divide-y divide-line">
+            {specialAhead.map((entry) => (
+              <li key={entry.date} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 text-sm">
+                <Link to={`/calendar?date=${entry.date}`} className="text-ink hover:underline">
+                  {entry.days.map((item) => item.label).join(" · ")}
+                </Link>
+                <span className="text-muted">
+                  {formatMediumDate(entry.date)}
+                  {data.settings.calendarDisplay === "hijri" ? ` · ${formatHijri(entry.date, offset)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs leading-5 text-muted">
+            Hijri dates are calculated (Umm al-Qura). Check your local sighting and adjust the offset in Settings.
+          </p>
+        </Card>
+
+        <Card>
+          <h2 className="font-display text-2xl text-ink">Qada tracker</h2>
+          {qada.owed === 0 ? (
+            <p className="mt-2 text-sm text-muted">
+              Set how many missed Ramadan days you still owe in{" "}
+              <Link to="/settings#qada" className="underline">
+                Settings
+              </Link>
+              . Completed Qada records reduce the count.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 font-display text-5xl text-ink">{qada.remaining}</p>
+              <p className="text-sm text-muted">
+                days remaining · {qada.completed} of {qada.owed} made up
+              </p>
+              <div
+                className="mt-4 h-2 overflow-hidden rounded-full bg-muted-surface"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={qada.owed}
+                aria-valuenow={Math.min(qada.completed, qada.owed)}
+                aria-label="Qada progress"
+              >
+                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (qada.completed / qada.owed) * 100)}%` }} />
+              </div>
+            </>
+          )}
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={() => setDraft({ date: today, categoryId: "qada", status: "completed", notes: "" })}
+          >
+            Record a Qada day
+          </Button>
+        </Card>
+      </div>
 
       <Card>
         <div className="mb-3 flex items-center justify-between gap-3">

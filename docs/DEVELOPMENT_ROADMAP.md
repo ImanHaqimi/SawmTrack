@@ -13,8 +13,8 @@
 | 8 Deployment | `vercel.json` ready; deploy needs your Vercel account |
 
 ## Next
-- Create a Supabase project, apply the migration, add auth and a sync repository.
-- Hijri calendar from a verified source, with a user-adjustable offset.
-- Malay translation, reminders, CSV / PDF export.
+- Create a Supabase project, apply the migration, add auth and a sync repository; then real push reminders.
+- Prayer / Imsak / Iftar times (needs location and a vetted data source).
+- Malay translation, CSV / PDF export.
 - PNG icons for broader install support.
 - Tag `v1.0.0` after cloud sync and a manual review.

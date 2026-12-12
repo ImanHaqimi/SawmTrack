@@ -142,3 +142,15 @@ test("calendar reminders export downloads an .ics file", async ({ page }) => {
   expect(file.suggestedFilename()).toMatch(/^sawmtrack-reminders-\d{4}-\d{2}-\d{2}\.ics$/);
   await expect(page.getByText(/Downloaded \d+ fasting days with reminders\./)).toBeVisible();
 });
+
+test("Qada tracker counts down and Hijri date can be shown", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Days owed").fill("3");
+  await page.getByLabel(/^Calendar/).selectOption("hijri");
+  await page.locator('a[href="/"]:visible').first().click();
+  await expect(page.getByText(/ AH$/).first()).toBeVisible();
+  await expect(page.getByText("days remaining · 0 of 3 made up")).toBeVisible();
+  await page.getByRole("button", { name: "Record a Qada day" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save record" }).click();
+  await expect(page.getByText("days remaining · 1 of 3 made up")).toBeVisible();
+});

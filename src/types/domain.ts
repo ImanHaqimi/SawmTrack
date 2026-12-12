@@ -8,7 +8,7 @@ export type ThemePreference = "light" | "dark" | "system";
 
 export type LanguagePreference = "en";
 
-export type CalendarDisplay = "gregorian";
+export type CalendarDisplay = "gregorian" | "hijri";
 
 export interface FastingSchedule {
   id: string;
@@ -55,6 +55,10 @@ export interface Settings {
   theme: ThemePreference;
   language: LanguagePreference;
   calendarDisplay: CalendarDisplay;
+  /** Days added to the computed Hijri date (-2..2) to match local moon sighting. */
+  hijriOffset: number;
+  /** Missed Ramadan days the user says they still owe (user-entered). */
+  qadaOwed: number;
 }
 
 export interface AppSnapshot {

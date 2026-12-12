@@ -13,6 +13,10 @@ Personal Islamic fasting tracker, focused on **Puasa Daud** (alternate-day fasti
 - **Journal**: private, searchable reflections with optional mood and energy.
 - **Settings**: theme, schedule replace / pause, backup export / import, delete all data.
 - **PWA**: installable and works offline. Data is stored in IndexedDB.
+- **Dashboard**: today's plan, streaks, week strip, 26-week heatmap, progress ring.
+- **Hijri dates** (Umm al-Qura, computed locally) with a +/-2 day adjustment, plus Sunnah and special days (Mon/Thu, White Days, Arafah, Ashura, Shawwal).
+- **Qada tracker**: days owed minus completed Qada records.
+- **Phone reminders**: export planned fasting days as an `.ics` calendar file with evening-before alerts.
 
 ## Getting started
 

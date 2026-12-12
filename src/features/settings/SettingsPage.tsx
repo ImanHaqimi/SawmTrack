@@ -188,15 +188,58 @@ export function SettingsPage() {
           ))}
         </div>
         <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
-          <Field label="Calendar" hint="Hijri dates need a verified source and are not available yet.">
-            <select className={controlClass} value="gregorian" disabled>
-              <option value="gregorian">Gregorian</option>
+          <Field label="Calendar" hint="Hijri dates are calculated (Umm al-Qura), not a sighting.">
+            <select
+              className={controlClass}
+              value={data.settings.calendarDisplay}
+              onChange={(e) => data.setSettings({ calendarDisplay: e.target.value === "hijri" ? "hijri" : "gregorian" })}
+            >
+              <option value="gregorian">Gregorian only</option>
+              <option value="hijri">Gregorian + Hijri</option>
+            </select>
+          </Field>
+          <Field label="Hijri date adjustment" hint="Match your local moon sighting.">
+            <select
+              className={controlClass}
+              value={data.settings.hijriOffset}
+              onChange={(e) => data.setSettings({ hijriOffset: Number(e.target.value) })}
+            >
+              {[-2, -1, 0, 1, 2].map((value) => (
+                <option key={value} value={value}>
+                  {value === 0 ? "No adjustment" : `${value > 0 ? "+" : ""}${value} day${Math.abs(value) === 1 ? "" : "s"}`}
+                </option>
+              ))}
             </select>
           </Field>
           <Field label="Language" hint="Malay is planned.">
             <select className={controlClass} value="en" disabled>
               <option value="en">English</option>
             </select>
+          </Field>
+        </div>
+      </Card>
+
+      <Card>
+        <h2 id="qada" className="font-display text-2xl text-ink">
+          Qada (make-up fasts)
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+          Enter how many missed Ramadan days you still owe. Each completed record in the Qada category reduces the remaining count.
+        </p>
+        <div className="mt-4 max-w-xs">
+          <Field label="Days owed">
+            <input
+              className={controlClass}
+              type="number"
+              min={0}
+              max={1000}
+              inputMode="numeric"
+              value={data.settings.qadaOwed}
+              onChange={(e) => {
+                const value = Math.floor(Number(e.target.value));
+                data.setSettings({ qadaOwed: Number.isFinite(value) ? Math.min(1000, Math.max(0, value)) : 0 });
+              }}
+            />
           </Field>
         </div>
       </Card>
