@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card.tsx";
 import { EmptyState } from "../../components/ui/EmptyState.tsx";
 import { controlClass } from "../../components/ui/Field.tsx";
 import { useAppData } from "../../context/app-data.ts";
+import { useT } from "../../i18n/useT.ts";
 import type { RecordDraft } from "../../context/app-data.ts";
 import { categoryName } from "../../services/categories.ts";
 import { formatMediumDate, todayISO } from "../../lib/dates.ts";
@@ -14,6 +15,7 @@ import { RecordDialog } from "./RecordDialog.tsx";
 
 export function RecordsPage() {
   const data = useAppData();
+  const t = useT();
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
   const [draft, setDraft] = useState<RecordDraft | null>(null);
@@ -30,53 +32,53 @@ export function RecordsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Records"
-        title="Fasting records"
-        description="What actually happened. Editing a record never changes your Puasa Daud schedule."
+        eyebrow={t("Records")}
+        title={t("Fasting records")}
+        description={t("What actually happened. Editing a record never changes your Puasa Daud schedule.")}
         action={
           <Button
             onClick={() =>
               setDraft({ date: todayISO(), categoryId: "puasa_daud", status: "completed", notes: "" })
             }
           >
-            <Plus size={16} aria-hidden="true" /> Add record
+            <Plus size={16} aria-hidden="true" /> {t("Add record")}
           </Button>
         }
       />
       <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
         <select
-          aria-label="Filter by category"
+          aria-label={t("Filter by category")}
           className={controlClass}
           value={category}
           onChange={(event) => setCategory(event.target.value)}
         >
-          <option value="all">All categories</option>
+          <option value="all">{t("All categories")}</option>
           {data.categories.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.name}
+              {t(item.name)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Filter by status"
+          aria-label={t("Filter by status")}
           className={controlClass}
           value={status}
           onChange={(event) => setStatus(event.target.value)}
         >
-          <option value="all">All statuses</option>
-          <option value="completed">Completed</option>
-          <option value="missed">Missed</option>
-          <option value="exempt">Exempt</option>
+          <option value="all">{t("All statuses")}</option>
+          <option value="completed">{t("Completed")}</option>
+          <option value="missed">{t("Missed")}</option>
+          <option value="exempt">{t("Exempt")}</option>
         </select>
       </div>
 
       {rows.length === 0 ? (
         <EmptyState
-          title={data.records.length === 0 ? "No records yet" : "No matching records"}
+          title={data.records.length === 0 ? t("No records yet") : t("No matching records")}
           body={
             data.records.length === 0
-              ? "Add a record when you complete or miss a fast. Planned days are not saved until you do."
-              : "Try a different filter."
+              ? t("Add a record when you complete or miss a fast. Planned days are not saved until you do.")
+              : t("Try a different filter.")
           }
         />
       ) : (
@@ -100,8 +102,8 @@ export function RecordsPage() {
                   <span>
                     <span className="block text-sm font-medium text-ink">{formatMediumDate(record.date)}</span>
                     <span className="text-sm text-muted">
-                      {categoryName(data.categories, record.categoryId)} ·{" "}
-                      {STATUS_LABEL[record.status]}
+                      {t(categoryName(data.categories, record.categoryId))} ·{" "}
+                      {t(STATUS_LABEL[record.status])}
                     </span>
                   </span>
                   {record.notes ? <span className="max-w-sm text-sm text-muted">{record.notes}</span> : null}

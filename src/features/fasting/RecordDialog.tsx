@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button.tsx";
 import { Choice, Field, controlClass } from "../../components/ui/Field.tsx";
 import { ConfirmDialog, Modal } from "../../components/ui/Modal.tsx";
 import type { RecordDraft } from "../../context/app-data.ts";
+import { useT } from "../../i18n/useT.ts";
 
 export function RecordDialog({
   draft,
@@ -45,6 +46,7 @@ function RecordForm({
   onSubmit: (draft: RecordDraft) => string | null;
   onDelete?: (id: string) => void;
 }) {
+  const t = useT();
   const [date, setDate] = useState(draft.date);
   const [categoryId, setCategoryId] = useState(draft.categoryId);
   const [status, setStatus] = useState(draft.status);
@@ -54,7 +56,7 @@ function RecordForm({
 
   return (
     <>
-      <Modal open title={draft.id ? "Edit fasting record" : "Record fasting"} onClose={onClose}>
+      <Modal open title={draft.id ? t("Edit fasting record") : t("Record fasting")} onClose={onClose}>
         <form
           className="space-y-4"
           onSubmit={(event) => {
@@ -64,35 +66,35 @@ function RecordForm({
             else onClose();
           }}
         >
-          <Field label="Date">
+          <Field label={t("Date")}>
             <input className={controlClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
           </Field>
-          <Field label="Category" hint="A planned day is not recorded until you save what happened.">
+          <Field label={t("Category")} hint={t("A planned day is not recorded until you save what happened.")}>
             <select className={controlClass} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}
+                  {t(category.name)}
                 </option>
               ))}
             </select>
           </Field>
           <div className="grid grid-cols-3 gap-2">
             <Choice pressed={status === "completed"} onClick={() => setStatus("completed")}>
-              Completed
+              {t("Completed")}
             </Choice>
             <Choice pressed={status === "missed"} onClick={() => setStatus("missed")}>
-              Missed
+              {t("Missed")}
             </Choice>
             <Choice pressed={status === "exempt"} onClick={() => setStatus("exempt")}>
-              Exempt
+              {t("Exempt")}
             </Choice>
           </div>
           {status === "exempt" ? (
             <p className="text-xs leading-5 text-muted">
-              Exempt days (travel, illness, or another valid reason) are not counted as missed and do not break your streak.
+              {t("Exempt days (travel, illness, or another valid reason) are not counted as missed and do not break your streak.")}
             </p>
           ) : null}
-          <Field label="Notes" hint={`${notes.trim().length}/${LIMITS.notes}`}>
+          <Field label={t("Notes")} hint={`${notes.trim().length}/${LIMITS.notes}`}>
             <textarea
               className={`${controlClass} min-h-24 resize-y`}
               value={notes}
@@ -104,25 +106,25 @@ function RecordForm({
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             {draft.id && onDelete ? (
               <Button variant="ghost" onClick={() => setConfirming(true)}>
-                Delete
+                {t("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <Button variant="secondary" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
-              <Button type="submit">Save record</Button>
+              <Button type="submit">{t("Save record")}</Button>
             </div>
           </div>
         </form>
       </Modal>
       <ConfirmDialog
         open={confirming}
-        title="Delete this record?"
-        body="The fasting record and its notes will be removed from this device. The Puasa Daud schedule will not change."
-        confirmLabel="Delete record"
+        title={t("Delete this record?")}
+        body={t("The fasting record and its notes will be removed from this device. The Puasa Daud schedule will not change.")}
+        confirmLabel={t("Delete record")}
         onClose={() => setConfirming(false)}
         onConfirm={() => {
           if (draft.id && onDelete) onDelete(draft.id);

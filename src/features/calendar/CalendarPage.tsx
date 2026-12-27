@@ -4,6 +4,7 @@ import { PageHeader } from "../../components/common/PageHeader.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Card } from "../../components/ui/Card.tsx";
 import { useAppData } from "../../context/app-data.ts";
+import { useT } from "../../i18n/useT.ts";
 import type { RecordDraft } from "../../context/app-data.ts";
 import { RecordDialog } from "../fasting/RecordDialog.tsx";
 import { categoryName } from "../../services/categories.ts";
@@ -13,9 +14,9 @@ import { formatHijri } from "../../services/hijri.ts";
 import { specialDaysFor } from "../../services/sunnah.ts";
 import type { DayTone } from "../../services/dayStatus.ts";
 import {
+  MONTH_LABELS,
   WEEKDAY_LABELS,
   formatLongDate,
-  formatMonthYear,
   monthGrid,
   parseDateOnly,
   shiftMonth,
@@ -45,6 +46,7 @@ const LEGEND: Array<{ tone: DayTone; label: string }> = [
 
 export function CalendarPage() {
   const data = useAppData();
+  const t = useT();
   const today = todayISO();
   const initial = parseDateOnly(new URLSearchParams(window.location.search).get("date") ?? "") ?? parseDateOnly(today);
   const [cursor, setCursor] = useState({ year: initial?.year ?? 2026, month: initial?.month ?? 1 });
@@ -75,12 +77,12 @@ export function CalendarPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Calendar"
-        title={formatMonthYear(cursor.year, cursor.month)}
-        description="Green is a completed fast, red is a missed planned fast, and light green is still only a plan."
+        eyebrow={t("Calendar")}
+        title={t("{month} {year}", { month: t(MONTH_LABELS[cursor.month - 1] ?? ""), year: cursor.year })}
+        description={t("Green is a completed fast, red is a missed planned fast, and light green is still only a plan.")}
         action={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" className="px-3" aria-label="Previous month" onClick={() => setCursor(shiftMonth(cursor.year, cursor.month, -1))}>
+            <Button variant="secondary" className="px-3" aria-label={t("Previous month")} onClick={() => setCursor(shiftMonth(cursor.year, cursor.month, -1))}>
               <ChevronLeft size={18} />
             </Button>
             <Button
@@ -92,9 +94,9 @@ export function CalendarPage() {
                 setSelected(today);
               }}
             >
-              Today
+              {t("Today")}
             </Button>
-            <Button variant="secondary" className="px-3" aria-label="Next month" onClick={() => setCursor(shiftMonth(cursor.year, cursor.month, 1))}>
+            <Button variant="secondary" className="px-3" aria-label={t("Next month")} onClick={() => setCursor(shiftMonth(cursor.year, cursor.month, 1))}>
               <ChevronRight size={18} />
             </Button>
           </div>
@@ -107,13 +109,13 @@ export function CalendarPage() {
             {LEGEND.map((item) => (
               <li key={item.tone} className="flex items-center gap-2 text-xs text-muted">
                 <span className={cx("h-3 w-3 rounded-full", TONE_CLASS[item.tone])} />
-                {item.label}
+                {t(item.label)}
               </li>
             ))}
           </ul>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] tracking-wide text-muted uppercase">
             {WEEKDAY_LABELS.map((label) => (
-              <div key={label} className="py-2">{label}</div>
+              <div key={label} className="py-2">{t(label)}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -149,7 +151,7 @@ export function CalendarPage() {
         </Card>
 
         <Card>
-          <p className="text-xs tracking-[0.16em] text-accent uppercase">Selected day</p>
+          <p className="text-xs tracking-[0.16em] text-accent uppercase">{t("Selected day")}</p>
           <h2 className="mt-2 font-display text-2xl text-ink">{formatLongDate(selected)}</h2>
           {data.settings.calendarDisplay === "hijri" ? (
             <p className="mt-1 text-sm text-accent">{formatHijri(selected, data.settings.hijriOffset)}</p>
@@ -160,20 +162,20 @@ export function CalendarPage() {
             </p>
           ) : null}
           <p className="mt-3 text-sm text-ink">
-            Plan: {plan === "fasting" ? "Fasting" : plan === "rest" ? "Rest" : "No Puasa Daud schedule"}
+            {t("Plan: {plan}", { plan: t(plan === "fasting" ? "Fasting" : plan === "rest" ? "Rest" : "No Puasa Daud schedule") })}
           </p>
           <p className="mt-2 text-sm leading-6 text-muted">
             {plan === "fasting"
-              ? "Missing this day does not move the days that follow."
-              : "You can still record another fasting category."}
+              ? t("Missing this day does not move the days that follow.")
+              : t("You can still record another fasting category.")}
           </p>
           <ul className="mt-4 space-y-3">
-            {selectedRecords.length === 0 ? <li className="text-sm text-muted">No record for this date.</li> : null}
+            {selectedRecords.length === 0 ? <li className="text-sm text-muted">{t("No record for this date.")}</li> : null}
             {selectedRecords.map((record) => (
               <li key={record.id}>
                 <button type="button" className="w-full rounded-2xl bg-muted-surface px-3 py-3 text-left" onClick={() => openDraft(record.id)}>
-                  <span className="block text-sm font-medium text-ink">{categoryName(data.categories, record.categoryId)}</span>
-                  <span className="text-sm text-muted">{STATUS_LABEL[record.status]}</span>
+                  <span className="block text-sm font-medium text-ink">{t(categoryName(data.categories, record.categoryId))}</span>
+                  <span className="text-sm text-muted">{t(STATUS_LABEL[record.status])}</span>
                   {record.notes ? <span className="mt-1 block text-sm text-muted">{record.notes}</span> : null}
                 </button>
               </li>
@@ -181,11 +183,11 @@ export function CalendarPage() {
           </ul>
           {journals.length > 0 ? (
             <p className="mt-4 text-sm text-muted">
-              Journal: {journals.map((entry) => entry.title).join(", ")}
+              {t("Journal: {titles}", { titles: journals.map((entry) => entry.title).join(", ") })}
             </p>
           ) : null}
           <Button className="mt-5 w-full" onClick={() => openDraft()}>
-            Add record
+            {t("Add record")}
           </Button>
         </Card>
       </div>

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { FastingRecord, FastingSchedule } from "../../types/domain.ts";
 import { addDays, daysBetween, formatLongDate } from "../../lib/dates.ts";
 import { cx } from "../../lib/cx.ts";
+import { useT } from "../../i18n/useT.ts";
 import { dayTone, type DayTone } from "../../services/dayStatus.ts";
 import { plannedDayType } from "../../services/schedules.ts";
 
@@ -37,6 +38,7 @@ export function Heatmap({
   today: string;
   weeks?: number;
 }) {
+  const t = useT();
   const cells = useMemo(() => {
     const byDate = new Map<string, FastingRecord[]>();
     for (const record of records) {
@@ -62,7 +64,7 @@ export function Heatmap({
       <div
         className="grid w-max grid-flow-col grid-rows-7 gap-1"
         role="img"
-        aria-label={`Fasting activity for the last ${weeks} weeks`}
+        aria-label={t("Fasting activity for the last {weeks} weeks", { weeks })}
       >
         {cells.map((cell) =>
           cell.future || !cell.tone ? (
@@ -70,7 +72,7 @@ export function Heatmap({
           ) : (
             <span
               key={cell.date}
-              title={`${formatLongDate(cell.date)}: ${TONE_LABEL[cell.tone]}`}
+              title={`${formatLongDate(cell.date)}: ${t(TONE_LABEL[cell.tone])}`}
               className={cx("h-3.5 w-3.5 rounded-[4px]", HEAT_TONE[cell.tone], cell.date === today && "ring-2 ring-[#C6A45A]")}
             />
           ),
@@ -81,14 +83,14 @@ export function Heatmap({
 }
 
 export function HeatmapLegend() {
+  const t = useT();
   const items: DayTone[] = ["completed", "missed", "exempt", "scheduled", "rest", "other"];
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {items.map((tone) => (
         <li key={tone} className="flex items-center gap-1.5">
           <span className={cx("h-3 w-3 rounded-[4px]", HEAT_TONE[tone])} />
-          {TONE_LABEL[tone][0]?.toUpperCase()}
-          {TONE_LABEL[tone].slice(1)}
+          {t(TONE_LABEL[tone].charAt(0).toUpperCase() + TONE_LABEL[tone].slice(1))}
         </li>
       ))}
     </ul>

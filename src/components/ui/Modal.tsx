@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cx } from "../../lib/cx.ts";
+import { useT } from "../../i18n/useT.ts";
 
 export function Modal({
   open,
@@ -15,6 +16,7 @@ export function Modal({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   const titleId = useId();
 
   useEffect(() => {
@@ -50,13 +52,13 @@ export function Modal({
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h2 id={titleId} className="font-display text-2xl text-ink">
-            {title}
+            {t(title)}
           </h2>
           <button
             type="button"
             className="rounded-full p-2 text-muted hover:bg-muted-surface hover:text-ink"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X size={18} />
           </button>
@@ -82,19 +84,20 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Modal open={open} title={title} onClose={onClose}>
-      <p className="text-sm leading-6 text-muted">{body}</p>
+      <p className="text-sm leading-6 text-muted">{t(body)}</p>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <button type="button" className="rounded-full px-4 py-2.5 text-sm text-ink hover:bg-muted-surface" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           type="button"
           className="rounded-full bg-[#8C2F2F] px-4 py-2.5 text-sm font-medium text-white"
           onClick={onConfirm}
         >
-          {confirmLabel}
+          {t(confirmLabel)}
         </button>
       </div>
     </Modal>

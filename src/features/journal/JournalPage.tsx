@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "../../i18n/useT.ts";
 import { Plus, Search } from "lucide-react";
 import { PageHeader } from "../../components/common/PageHeader.tsx";
 import { Button } from "../../components/ui/Button.tsx";
@@ -14,6 +15,7 @@ import { LIMITS } from "../../lib/limits.ts";
 
 export function JournalPage() {
   const data = useAppData();
+  const t = useT();
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<JournalDraft | null>(null);
 
@@ -29,12 +31,12 @@ export function JournalPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Journal"
-        title="Personal reflections"
-        description="Private, and stored only on this device."
+        eyebrow={t("Journal")}
+        title={t("Personal reflections")}
+        description={t("Private, and stored only on this device.")}
         action={
           <Button onClick={() => setDraft({ date: todayISO(), title: "", content: "", mood: "", energy: "" })}>
-            <Plus size={16} aria-hidden="true" /> New entry
+            <Plus size={16} aria-hidden="true" /> {t("New entry")}
           </Button>
         }
       />
@@ -42,8 +44,8 @@ export function JournalPage() {
         <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3 text-muted" />
         <input
           type="search"
-          aria-label="Search journal"
-          placeholder="Search entries"
+          aria-label={t("Search journal")}
+          placeholder={t("Search entries")}
           className={`${controlClass} pl-9`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -52,11 +54,11 @@ export function JournalPage() {
 
       {entries.length === 0 ? (
         <EmptyState
-          title={data.journals.length === 0 ? "No entries yet" : "No matches"}
+          title={data.journals.length === 0 ? t("No entries yet") : t("No matches")}
           body={
             data.journals.length === 0
-              ? "Write a short reflection about a fast, how you felt, or what you learned."
-              : "Try a different search."
+              ? t("Write a short reflection about a fast, how you felt, or what you learned.")
+              : t("Try a different search.")
           }
         />
       ) : (
@@ -67,8 +69,8 @@ export function JournalPage() {
                 <button type="button" className="w-full text-left" onClick={() => setDraft(journalFromEntry(entry))}>
                   <span className="block text-xs text-muted">
                     {formatMediumDate(entry.date)}
-                    {entry.mood ? ` · ${entry.mood}` : ""}
-                    {entry.energy ? ` · Energy: ${entry.energy}` : ""}
+                    {entry.mood ? ` · ${t(entry.mood)}` : ""}
+                    {entry.energy ? ` · ${t("Energy: {level}", { level: t(entry.energy) })}` : ""}
                   </span>
                   <span className="mt-1 block font-display text-xl text-ink">{entry.title}</span>
                   <span className="mt-2 line-clamp-3 block text-sm leading-6 whitespace-pre-line text-muted">
@@ -105,6 +107,7 @@ function JournalForm({
   onSave: (draft: JournalDraft) => string | null;
   onDelete: (id: string) => void;
 }) {
+  const t = useT();
   const [form, setForm] = useState(draft);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -113,7 +116,7 @@ function JournalForm({
 
   return (
     <>
-      <Modal open title={draft.id ? "Edit entry" : "New entry"} onClose={onClose}>
+      <Modal open title={draft.id ? t("Edit entry") : t("New entry")} onClose={onClose}>
         <form
           className="space-y-4"
           onSubmit={(event) => {
@@ -123,13 +126,13 @@ function JournalForm({
             else onClose();
           }}
         >
-          <Field label="Date">
+          <Field label={t("Date")}>
             <input className={controlClass} type="date" required value={form.date} onChange={(e) => set("date", e.target.value)} />
           </Field>
-          <Field label="Title">
+          <Field label={t("Title")}>
             <input className={controlClass} maxLength={LIMITS.title} value={form.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
-          <Field label="Reflection" hint={`${form.content.trim().length}/${LIMITS.journal}`}>
+          <Field label={t("Reflection")} hint={`${form.content.trim().length}/${LIMITS.journal}`}>
             <textarea
               className={`${controlClass} min-h-40 resize-y`}
               maxLength={LIMITS.journal}
@@ -138,46 +141,50 @@ function JournalForm({
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Mood">
+            <Field label={t("Mood")}>
               <select className={controlClass} value={form.mood} onChange={(e) => set("mood", e.target.value)}>
                 <option value="">—</option>
                 {MOODS.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {t(item)}
+                  </option>
                 ))}
               </select>
             </Field>
-            <Field label="Energy">
+            <Field label={t("Energy")}>
               <select className={controlClass} value={form.energy} onChange={(e) => set("energy", e.target.value)}>
                 <option value="">—</option>
                 {ENERGY_LEVELS.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {t(item)}
+                  </option>
                 ))}
               </select>
             </Field>
           </div>
-          {error ? <p role="alert" className="text-sm text-[#8C2F2F]">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-[#8C2F2F]">{t(error)}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             {draft.id ? (
               <Button variant="ghost" onClick={() => setConfirming(true)}>
-                Delete
+                {t("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <Button variant="secondary" onClick={onClose}>
-                Cancel
+                {t("Cancel")}
               </Button>
-              <Button type="submit">Save entry</Button>
+              <Button type="submit">{t("Save entry")}</Button>
             </div>
           </div>
         </form>
       </Modal>
       <ConfirmDialog
         open={confirming}
-        title="Delete this entry?"
-        body="The journal entry will be removed from this device."
-        confirmLabel="Delete entry"
+        title={t("Delete this entry?")}
+        body={t("The journal entry will be removed from this device.")}
+        confirmLabel={t("Delete entry")}
         onClose={() => setConfirming(false)}
         onConfirm={() => {
           if (draft.id) onDelete(draft.id);

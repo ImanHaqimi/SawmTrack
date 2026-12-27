@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "../../i18n/useT.ts";
 import { PageHeader } from "../../components/common/PageHeader.tsx";
 import { Disclaimer } from "../../components/common/Disclaimer.tsx";
 import { Card, Stat } from "../../components/ui/Card.tsx";
@@ -13,6 +14,7 @@ import { formatPercent } from "../../lib/format.ts";
 
 export function StatisticsPage() {
   const data = useAppData();
+  const t = useT();
   const today = todayISO();
   const currentYear = Number(today.slice(0, 4));
   const currentMonth = Number(today.slice(5, 7));
@@ -28,28 +30,28 @@ export function StatisticsPage() {
   });
   const max = Math.max(1, ...trend.map((point) => point.completed));
   const years = Array.from({ length: 6 }, (_, index) => currentYear - index);
-  const label = month === 0 ? String(year) : `${MONTH_LABELS[month - 1]} ${year}`;
+  const label = month === 0 ? String(year) : `${t(MONTH_LABELS[month - 1] ?? "")} ${year}`;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Statistics"
-        title="Your fasting in numbers"
-        description="Calculated from the records you saved, compared with your planned Puasa Daud days."
+        eyebrow={t("Statistics")}
+        title={t("Your fasting in numbers")}
+        description={t("Calculated from the records you saved, compared with your planned Puasa Daud days.")}
       />
       <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
-        <select aria-label="Year" className={controlClass} value={year} onChange={(e) => setYear(Number(e.target.value))}>
+        <select aria-label={t("Year")} className={controlClass} value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {years.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
           ))}
         </select>
-        <select aria-label="Month" className={controlClass} value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-          <option value={0}>Whole year</option>
+        <select aria-label={t("Month")} className={controlClass} value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+          <option value={0}>{t("Whole year")}</option>
           {MONTH_LABELS.map((name, index) => (
             <option key={name} value={index + 1}>
-              {name}
+              {t(name)}
             </option>
           ))}
         </select>
@@ -58,23 +60,23 @@ export function StatisticsPage() {
       <Card>
         <p className="text-xs tracking-[0.16em] text-accent uppercase">{label}</p>
         <div className="mt-4 grid grid-cols-2 gap-6 lg:grid-cols-4">
-          <Stat label="Completed" value={String(stats?.completedOnPlan ?? 0)} detail="On planned days" />
-          <Stat label="Missed" value={String(stats?.missed ?? 0)} />
-          <Stat label="Scheduled" value={String(stats?.scheduled ?? 0)} detail={`${stats?.scheduledToDate ?? 0} up to today`} />
-          <Stat label="Completion" value={formatPercent(stats?.completionRate ?? null)} detail="Completed ÷ planned so far" />
+          <Stat label={t("Completed")} value={String(stats?.completedOnPlan ?? 0)} detail={t("On planned days")} />
+          <Stat label={t("Missed")} value={String(stats?.missed ?? 0)} />
+          <Stat label={t("Scheduled")} value={String(stats?.scheduled ?? 0)} detail={t("{count} up to today", { count: stats?.scheduledToDate ?? 0 })} />
+          <Stat label={t("Completion")} value={formatPercent(stats?.completionRate ?? null)} detail={t("Completed ÷ planned so far")} />
         </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="font-display text-2xl text-ink">By category</h2>
+          <h2 className="font-display text-2xl text-ink">{t("By category")}</h2>
           {stats && stats.byCategory.length > 0 ? (
             <table className="mt-4 w-full text-sm">
               <thead className="text-left text-muted">
                 <tr>
-                  <th className="pb-2 font-medium">Category</th>
-                  <th className="pb-2 text-right font-medium">Completed</th>
-                  <th className="pb-2 text-right font-medium">Missed</th>
+                  <th className="pb-2 font-medium">{t("Category")}</th>
+                  <th className="pb-2 text-right font-medium">{t("Completed")}</th>
+                  <th className="pb-2 text-right font-medium">{t("Missed")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-ink">
@@ -88,17 +90,17 @@ export function StatisticsPage() {
               </tbody>
             </table>
           ) : (
-            <p className="mt-3 text-sm text-muted">No records in this period.</p>
+            <p className="mt-3 text-sm text-muted">{t("No records in this period.")}</p>
           )}
           <p className="mt-4 text-sm text-muted">
-            All-time completed days: <span className="text-ink">{completedCount(data.records)}</span>
+            {t("All-time completed days:")} <span className="text-ink">{completedCount(data.records)}</span>
           </p>
         </Card>
 
         <Card>
-          <h2 className="font-display text-2xl text-ink">Last 12 months</h2>
-          <p className="mt-1 text-sm text-muted">Completed days, all categories.</p>
-          <ul className="mt-4 flex h-44 items-end gap-1.5" aria-label="Completed fasting days per month">
+          <h2 className="font-display text-2xl text-ink">{t("Last 12 months")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("Completed days, all categories.")}</p>
+          <ul className="mt-4 flex h-44 items-end gap-1.5" aria-label={t("Completed fasting days per month")}>
             {trend.map((point) => (
               <li key={point.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span className="text-[10px] text-muted">{point.completed}</span>
@@ -106,16 +108,16 @@ export function StatisticsPage() {
                   className="w-full rounded-t-md bg-primary"
                   style={{ height: `${Math.max(2, (point.completed / max) * 100)}%`, opacity: point.completed ? 1 : 0.25 }}
                 />
-                <span className="text-[9px] text-muted">{point.label.split(" ")[0]}</span>
+                <span className="text-[9px] text-muted">{t(point.label.split(" ")[0] ?? "")}</span>
               </li>
             ))}
           </ul>
         </Card>
       </div>
       <Card>
-        <h2 className="font-display text-2xl text-ink">Achievements</h2>
+        <h2 className="font-display text-2xl text-ink">{t("Achievements")}</h2>
         <p className="mt-1 text-sm text-muted">
-          {achievements.filter((item) => item.earned).length} of {achievements.length} earned
+          {t("{earned} of {total} earned", { earned: achievements.filter((item) => item.earned).length, total: achievements.length })}
         </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {achievements.map((item) => (
@@ -125,9 +127,9 @@ export function StatisticsPage() {
             >
               <p className="text-sm font-medium text-ink">
                 {item.earned ? "★ " : ""}
-                {item.title}
+                {t(item.title)}
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted">{item.description}</p>
+              <p className="mt-1 text-xs leading-5 text-muted">{t(item.description)}</p>
               <p className="mt-2 text-xs text-muted">
                 {item.current}/{item.target}
               </p>

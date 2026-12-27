@@ -21,6 +21,7 @@ import { activeSchedule, plannedDayType, upcomingFastingDates } from "../../serv
 import { addDays, formatLongDate, formatMediumDate, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
 import { formatPercent } from "../../lib/format.ts";
 import { cx } from "../../lib/cx.ts";
+import { useT } from "../../i18n/useT.ts";
 import { STATUS_BADGE, STATUS_LABEL } from "../../lib/status.ts";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -32,6 +33,7 @@ function greeting(hour: number): string {
 }
 
 export function DashboardPage() {
+  const t = useT();
   const data = useAppData();
   const [today] = useState(() => todayISO());
   const [hour] = useState(() => new Date().getHours());
@@ -89,7 +91,7 @@ export function DashboardPage() {
     <div className="space-y-5">
       <header className="px-1">
         <p className="text-sm text-muted">
-          {greeting(hour)}
+          {t(greeting(hour))}
           {data.profile.displayName ? `, ${data.profile.displayName}` : ""}
         </p>
         <h1 className="font-display text-3xl text-ink sm:text-4xl">{formatLongDate(today)}</h1>
@@ -99,7 +101,7 @@ export function DashboardPage() {
       </header>
 
       <section
-        aria-label="Today"
+        aria-label={t("Today")}
         className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#174C3C] via-[#1A5744] to-[#0E3328] p-6 text-[#F7F4EB] shadow-lg sm:p-8"
       >
         <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-10 -right-10 h-64 w-64 text-white opacity-[0.06]">
@@ -107,32 +109,32 @@ export function DashboardPage() {
         </svg>
         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-md">
-            <p className="text-xs tracking-[0.18em] text-[#DDE8DC] uppercase">Puasa Daud today</p>
-            <h2 className="mt-2 font-display text-4xl sm:text-5xl">{heading}</h2>
+            <p className="text-xs tracking-[0.18em] text-[#DDE8DC] uppercase">{t("Puasa Daud today")}</p>
+            <h2 className="mt-2 font-display text-4xl sm:text-5xl">{t(heading)}</h2>
             <span className="mt-4 block h-px w-10 bg-[#C6A45A]" />
-            <p className="mt-4 text-sm leading-6 text-[#E7F0E8]">{sub}</p>
+            <p className="mt-4 text-sm leading-6 text-[#E7F0E8]">{t(sub)}</p>
             {upcoming[0] ? (
               <p className="mt-3 text-sm">
-                Next fasting: <span className="text-[#E0C37A]">{formatMediumDate(upcoming[0])}</span>
+                {t("Next fasting:")} <span className="text-[#E0C37A]">{formatMediumDate(upcoming[0])}</span>
                 {upcoming[1] ? <span className="text-[#DDE8DC]"> · {formatMediumDate(upcoming[1])}</span> : null}
               </p>
             ) : null}
           </div>
           <div className="flex flex-col items-center gap-2 text-[#F7F4EB]">
-            <ProgressRing value={monthStats?.completionRate ?? null} size={120} stroke={10} label="Completion this month" />
-            <p className="text-xs text-[#DDE8DC]">This month</p>
+            <ProgressRing value={monthStats?.completionRate ?? null} size={120} stroke={10} label={t("Completion this month")} />
+            <p className="text-xs text-[#DDE8DC]">{t("This month")}</p>
           </div>
         </div>
         <div className="relative mt-6 flex flex-wrap items-center gap-3">
           {hasSchedule ? (
             daudRecord ? (
               <Button variant="inverse" onClick={() => openToday()}>
-                Edit today's record
+                {t("Edit today's record")}
               </Button>
             ) : (
               <>
                 <Button variant="inverse" onClick={() => openToday("completed")}>
-                  <CheckCircle2 size={16} aria-hidden="true" /> Record fasting
+                  <CheckCircle2 size={16} aria-hidden="true" /> {t("Record fasting")}
                 </Button>
                 {plan === "fasting" ? (
                   <button
@@ -140,36 +142,36 @@ export function DashboardPage() {
                     className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2.5 text-sm hover:bg-white/10"
                     onClick={() => openToday("missed")}
                   >
-                    <XCircle size={16} aria-hidden="true" /> Mark missed
+                    <XCircle size={16} aria-hidden="true" /> {t("Mark missed")}
                   </button>
                 ) : null}
               </>
             )
           ) : (
             <Link to="/settings#schedule" className={buttonClass("inverse")}>
-              Set up Puasa Daud
+              {t("Set up Puasa Daud")}
             </Link>
           )}
         </div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={<Flame size={18} />} label="Current streak" value={String(streaks.current)} unit="fasts" />
-        <Tile icon={<Trophy size={18} />} label="Longest streak" value={String(streaks.longest)} unit="fasts" />
-        <Tile icon={<CheckCircle2 size={18} />} label="Total completed" value={String(completedCount(data.records))} unit="days" />
+        <Tile icon={<Flame size={18} />} label={t("Current streak")} value={String(streaks.current)} unit={t("fasts")} />
+        <Tile icon={<Trophy size={18} />} label={t("Longest streak")} value={String(streaks.longest)} unit={t("fasts")} />
+        <Tile icon={<CheckCircle2 size={18} />} label={t("Total completed")} value={String(completedCount(data.records))} unit={t("days")} />
         <Tile
           icon={<CalendarDays size={18} />}
-          label="This year"
+          label={t("This year")}
           value={yearStats ? formatPercent(yearStats.completionRate) : "—"}
-          unit={yearStats ? `${yearStats.completedOnPlan}/${yearStats.scheduledToDate} planned` : ""}
+          unit={yearStats ? t("{done}/{total} planned", { done: yearStats.completedOnPlan, total: yearStats.scheduledToDate }) : ""}
         />
       </div>
 
       <Card>
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-ink">This week</h2>
+          <h2 className="font-display text-2xl text-ink">{t("This week")}</h2>
           <Link to="/calendar" className={buttonClass("ghost", "px-3 py-2")}>
-            Calendar
+            {t("Calendar")}
           </Link>
         </div>
         <ul className="grid grid-cols-7 gap-2 text-center">
@@ -180,7 +182,7 @@ export function DashboardPage() {
                 aria-label={formatLongDate(day.date)}
                 className={cx("flex flex-col items-center gap-2 rounded-2xl py-2.5 hover:bg-muted-surface", day.date === today && "bg-muted-surface")}
               >
-                <span className="text-[11px] text-muted">{day.label}</span>
+                <span className="text-[11px] text-muted">{t(day.label)}</span>
                 <span className={cx("h-8 w-8 rounded-full", HEAT_TONE[day.tone])} />
                 <span className={cx("text-xs", day.date === today ? "font-semibold text-ink" : "text-muted")}>{Number(day.date.slice(-2))}</span>
               </Link>
@@ -190,25 +192,25 @@ export function DashboardPage() {
       </Card>
 
       <Card>
-        <h2 className="font-display text-2xl text-ink">Last 26 weeks</h2>
-        <p className="mt-1 mb-4 text-sm text-muted">Each square is a day. Hover for details.</p>
+        <h2 className="font-display text-2xl text-ink">{t("Last 26 weeks")}</h2>
+        <p className="mt-1 mb-4 text-sm text-muted">{t("Each square is a day. Hover for details.")}</p>
         <Heatmap schedules={data.schedules} records={data.records} today={today} />
         <HeatmapLegend />
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <h2 className="font-display text-2xl text-ink">Sunnah and special days</h2>
+          <h2 className="font-display text-2xl text-ink">{t("Sunnah and special days")}</h2>
           {todaySpecial.length > 0 ? (
             <p className="mt-2 text-sm text-ink">
-              Today: <span className="text-accent">{todaySpecial.map((item) => item.label).join(" · ")}</span>
+              {t("Today:")} <span className="text-accent">{todaySpecial.map((item) => t(item.label)).join(" · ")}</span>
             </p>
           ) : null}
           <ul className="mt-3 divide-y divide-line">
             {specialAhead.map((entry) => (
               <li key={entry.date} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 text-sm">
                 <Link to={`/calendar?date=${entry.date}`} className="text-ink hover:underline">
-                  {entry.days.map((item) => item.label).join(" · ")}
+                  {entry.days.map((item) => t(item.label)).join(" · ")}
                 </Link>
                 <span className="text-muted">
                   {formatMediumDate(entry.date)}
@@ -218,25 +220,25 @@ export function DashboardPage() {
             ))}
           </ul>
           <p className="mt-3 text-xs leading-5 text-muted">
-            Hijri dates are calculated (Umm al-Qura). Check your local sighting and adjust the offset in Settings.
+            {t("Hijri dates are calculated (Umm al-Qura). Check your local sighting and adjust the offset in Settings.")}
           </p>
         </Card>
 
         <Card>
-          <h2 className="font-display text-2xl text-ink">Qada tracker</h2>
+          <h2 className="font-display text-2xl text-ink">{t("Qada tracker")}</h2>
           {qada.owed === 0 ? (
             <p className="mt-2 text-sm text-muted">
-              Set how many missed Ramadan days you still owe in{" "}
+              {t("Set how many missed Ramadan days you still owe in")}{" "}
               <Link to="/settings#qada" className="underline">
-                Settings
+                {t("Settings")}
               </Link>
-              . Completed Qada records reduce the count.
+              {t(". Completed Qada records reduce the count.")}
             </p>
           ) : (
             <>
               <p className="mt-3 font-display text-5xl text-ink">{qada.remaining}</p>
               <p className="text-sm text-muted">
-                days remaining · {qada.completed} of {qada.owed} made up
+                {t("days remaining · {completed} of {owed} made up", { completed: qada.completed, owed: qada.owed })}
               </p>
               <div
                 className="mt-4 h-2 overflow-hidden rounded-full bg-muted-surface"
@@ -244,7 +246,7 @@ export function DashboardPage() {
                 aria-valuemin={0}
                 aria-valuemax={qada.owed}
                 aria-valuenow={Math.min(qada.completed, qada.owed)}
-                aria-label="Qada progress"
+                aria-label={t("Qada progress")}
               >
                 <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (qada.completed / qada.owed) * 100)}%` }} />
               </div>
@@ -255,7 +257,7 @@ export function DashboardPage() {
             className="mt-4"
             onClick={() => setDraft({ date: today, categoryId: "qada", status: "completed", notes: "" })}
           >
-            Record a Qada day
+            {t("Record a Qada day")}
           </Button>
         </Card>
       </div>
@@ -263,15 +265,15 @@ export function DashboardPage() {
       {goal ? (
         <Card>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-2xl text-ink">Monthly goal</h2>
+            <h2 className="font-display text-2xl text-ink">{t("Monthly goal")}</h2>
             <span className="text-sm text-muted">
-              {goal.completed} of {goal.goal} fasts
+              {t("{done} of {goal} fasts", { done: goal.completed, goal: goal.goal })}
             </span>
           </div>
           <div
             className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted-surface"
             role="progressbar"
-            aria-label="Monthly goal progress"
+            aria-label={t("Monthly goal progress")}
             aria-valuemin={0}
             aria-valuemax={goal.goal}
             aria-valuenow={Math.min(goal.completed, goal.goal)}
@@ -280,12 +282,12 @@ export function DashboardPage() {
           </div>
           <p className="mt-3 text-sm text-muted">
             {goal.completed >= goal.goal
-              ? "Goal reached this month. Alhamdulillah."
+              ? t("Goal reached this month. Alhamdulillah.")
               : !goal.reachable
-                ? "This month's goal can no longer be reached. Keep going and aim for next month."
+                ? t("This month's goal can no longer be reached. Keep going and aim for next month.")
                 : goal.behind
-                  ? `A little behind pace: about ${Math.ceil(goal.expectedByNow)} would be on track by today.`
-                  : `On track. ${goal.goal - goal.completed} to go in ${goal.daysLeft} days.`}
+                  ? t("A little behind pace: about {count} would be on track by today.", { count: Math.ceil(goal.expectedByNow) })
+                  : t("On track. {left} to go in {days} days.", { left: goal.goal - goal.completed, days: goal.daysLeft })}
           </p>
         </Card>
       ) : null}
@@ -295,21 +297,21 @@ export function DashboardPage() {
         className="flex items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5 hover:bg-muted-surface"
       >
         <span>
-          <span className="block font-display text-2xl text-ink">Ramadan tracker</span>
-          <span className="text-sm text-muted">Log each day of Ramadan as fasted, missed or exempt.</span>
+          <span className="block font-display text-2xl text-ink">{t("Ramadan tracker")}</span>
+          <span className="text-sm text-muted">{t("Log each day of Ramadan as fasted, missed or exempt.")}</span>
         </span>
         <span aria-hidden="true" className="text-accent">→</span>
       </Link>
 
       <Card>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-ink">Recent activity</h2>
+          <h2 className="font-display text-2xl text-ink">{t("Recent activity")}</h2>
           <Link to="/records" className={buttonClass("ghost", "px-3 py-2")}>
-            All records
+            {t("All records")}
           </Link>
         </div>
         {recent.length === 0 ? (
-          <p className="text-sm text-muted">No fasting records yet. A planned day is saved only when you record it.</p>
+          <p className="text-sm text-muted">{t("No fasting records yet. A planned day is saved only when you record it.")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {recent.map((record) => (
@@ -321,7 +323,7 @@ export function DashboardPage() {
                   <p className="text-sm text-muted">{categoryName(data.categories, record.categoryId)}</p>
                 </div>
                 <span className={cx("rounded-full px-3 py-1 text-xs font-medium", STATUS_BADGE[record.status])}>
-                  {STATUS_LABEL[record.status]}
+                  {t(STATUS_LABEL[record.status])}
                 </span>
               </li>
             ))}

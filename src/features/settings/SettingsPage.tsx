@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "../../i18n/useT.ts";
 import { PageHeader } from "../../components/common/PageHeader.tsx";
 import { Disclaimer } from "../../components/common/Disclaimer.tsx";
 import { Button } from "../../components/ui/Button.tsx";
@@ -23,6 +24,7 @@ const THEMES: Array<{ value: ThemePreference; label: string }> = [
 
 export function SettingsPage() {
   const data = useAppData();
+  const t = useT();
   const active = activeSchedule(data.schedules);
   const [name, setName] = useState(data.profile.displayName);
   const [startDate, setStartDate] = useState(active?.startDate ?? todayISO());
@@ -44,10 +46,10 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Settings" title="Settings" description="Preferences, schedule and your data." />
+      <PageHeader eyebrow={t("Settings")} title={t("Settings")} description={t("Preferences, schedule and your data.")} />
 
       <Card>
-        <h2 className="font-display text-2xl text-ink">Profile</h2>
+        <h2 className="font-display text-2xl text-ink">{t("Profile")}</h2>
         <form
           className="mt-4 flex max-w-md flex-wrap items-end gap-3"
           onSubmit={(event) => {
@@ -56,94 +58,94 @@ export function SettingsPage() {
           }}
         >
           <div className="min-w-48 flex-1">
-            <Field label="Display name (optional)">
+            <Field label={t("Display name (optional)")}>
               <input className={controlClass} maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           </div>
-          <Button type="submit">Save</Button>
+          <Button type="submit">{t("Save")}</Button>
         </form>
       </Card>
 
       <Card>
         <h2 id="schedule" className="font-display text-2xl text-ink">
-          Puasa Daud schedule
+          {t("Puasa Daud schedule")}
         </h2>
         <p className="mt-2 text-sm text-muted">
           {active
-            ? `Active since ${formatMediumDate(active.startDate)}, starting on a ${active.startDayType === "fasting" ? "fasting" : "rest"} day.`
-            : "No active schedule."}{" "}
-          Changing the schedule ends the current one the day before the new start. Saved records are never edited.
+            ? active.startDayType === "fasting"
+              ? t("Active since {date}, starting on a fasting day.", { date: formatMediumDate(active.startDate) })
+              : t("Active since {date}, starting on a rest day.", { date: formatMediumDate(active.startDate) })
+            : t("No active schedule.")}{" "}
+          {t("Changing the schedule ends the current one the day before the new start. Saved records are never edited.")}
         </p>
         <form
           className="mt-4 grid max-w-md gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            report(data.createSchedule(startDate, startType), "Schedule saved.");
+            report(data.createSchedule(startDate, startType), t("Schedule saved."));
           }}
         >
-          <Field label="Start date">
+          <Field label={t("Start date")}>
             <input className={controlClass} type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Start day type">
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Start day type")}>
             <Choice pressed={startType === "fasting"} onClick={() => setStartType("fasting")}>
-              Fasting day
+              {t("Fasting day")}
             </Choice>
             <Choice pressed={startType === "rest"} onClick={() => setStartType("rest")}>
-              Rest day
+              {t("Rest day")}
             </Choice>
           </div>
-          <Button type="submit">{active ? "Replace schedule" : "Create schedule"}</Button>
+          <Button type="submit">{active ? t("Replace schedule") : t("Create schedule")}</Button>
         </form>
         {active ? (
           <form
             className="mt-6 flex max-w-md flex-wrap items-end gap-3 border-t border-line pt-5"
             onSubmit={(event) => {
               event.preventDefault();
-              report(data.pauseSchedule(pauseOn), "Schedule paused.");
+              report(data.pauseSchedule(pauseOn), t("Schedule paused."));
             }}
           >
             <div className="min-w-48 flex-1">
-              <Field label="Pause from" hint="The schedule ends the day before.">
+              <Field label={t("Pause from")} hint={t("The schedule ends the day before.")}>
                 <input className={controlClass} type="date" required value={pauseOn} onChange={(e) => setPauseOn(e.target.value)} />
               </Field>
             </div>
             <Button variant="secondary" type="submit">
-              Pause schedule
+              {t("Pause schedule")}
             </Button>
           </form>
         ) : null}
         {scheduleMessage ? (
           <p role="status" className={`mt-4 text-sm ${scheduleMessage.ok ? "text-primary" : "text-[#8C2F2F]"}`}>
-            {scheduleMessage.text}
+            {t(scheduleMessage.text)}
           </p>
         ) : null}
       </Card>
 
       <Card>
         <h2 id="reminders" className="font-display text-2xl text-ink">
-          Phone reminders
+          {t("Phone reminders")}
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-          Download your planned fasting days as a calendar file. Import it into Google Calendar, Apple Calendar or
-          Outlook and your phone will remind you the evening before. Re-export and re-import after you change your
-          schedule.
+          {t("Download your planned fasting days as a calendar file. Import it into Google Calendar, Apple Calendar or Outlook and your phone will remind you the evening before. Re-export and re-import after you change your schedule.")}
         </p>
         <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
-          <Field label="Remind me at">
+          <Field label={t("Remind me at")}>
             <select className={controlClass} value={reminderHour} onChange={(e) => setReminderHour(Number(e.target.value))}>
               {[18, 19, 20, 21, 22].map((hour) => (
                 <option key={hour} value={hour}>
-                  {hour}:00 the evening before
+                  {t("{hour}:00 the evening before", { hour })}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Include">
+          <Field label={t("Include")}>
             <select className={controlClass} value={reminderDays} onChange={(e) => setReminderDays(Number(e.target.value))}>
-              <option value={30}>Next 30 days</option>
-              <option value={90}>Next 90 days</option>
-              <option value={180}>Next 180 days</option>
-              <option value={365}>Next year</option>
+              <option value={30}>{t("Next 30 days")}</option>
+              <option value={90}>{t("Next 90 days")}</option>
+              <option value={180}>{t("Next 180 days")}</option>
+              <option value={365}>{t("Next year")}</option>
             </select>
           </Field>
         </div>
@@ -154,7 +156,7 @@ export function SettingsPage() {
             const from = todayISO();
             const count = fastingDatesToExport(data.schedules, from, reminderDays).length;
             if (count === 0) {
-              setReminderMessage("No planned fasting days in that period.");
+              setReminderMessage(t("No planned fasting days in that period."));
               return;
             }
             downloadIcs(
@@ -166,12 +168,12 @@ export function SettingsPage() {
               }),
               `sawmtrack-reminders-${from}.ics`,
             );
-            setReminderMessage(`Downloaded ${count} fasting days with reminders.`);
+            setReminderMessage(t("Downloaded {count} fasting days with reminders.", { count }));
           }}
         >
-          Download calendar reminders (.ics)
+          {t("Download calendar reminders (.ics)")}
         </Button>
-        {!active ? <p className="mt-2 text-xs text-muted">Create a schedule first.</p> : null}
+        {!active ? <p className="mt-2 text-xs text-muted">{t("Create a schedule first.")}</p> : null}
         {reminderMessage ? (
           <p role="status" className="mt-3 text-sm text-primary">
             {reminderMessage}
@@ -180,26 +182,26 @@ export function SettingsPage() {
       </Card>
 
       <Card>
-        <h2 className="font-display text-2xl text-ink">Appearance and language</h2>
-        <div className="mt-4 grid max-w-md grid-cols-3 gap-2" role="group" aria-label="Theme">
+        <h2 className="font-display text-2xl text-ink">{t("Appearance and language")}</h2>
+        <div className="mt-4 grid max-w-md grid-cols-3 gap-2" role="group" aria-label={t("Theme")}>
           {THEMES.map((theme) => (
             <Choice key={theme.value} pressed={data.settings.theme === theme.value} onClick={() => data.setSettings({ theme: theme.value })}>
-              {theme.label}
+              {t(theme.label)}
             </Choice>
           ))}
         </div>
         <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
-          <Field label="Calendar" hint="Hijri dates are calculated (Umm al-Qura), not a sighting.">
+          <Field label={t("Calendar")} hint={t("Hijri dates are calculated (Umm al-Qura), not a sighting.")}>
             <select
               className={controlClass}
               value={data.settings.calendarDisplay}
               onChange={(e) => data.setSettings({ calendarDisplay: e.target.value === "hijri" ? "hijri" : "gregorian" })}
             >
-              <option value="gregorian">Gregorian only</option>
-              <option value="hijri">Gregorian + Hijri</option>
+              <option value="gregorian">{t("Gregorian only")}</option>
+              <option value="hijri">{t("Gregorian + Hijri")}</option>
             </select>
           </Field>
-          <Field label="Hijri date adjustment" hint="Match your local moon sighting.">
+          <Field label={t("Hijri date adjustment")} hint={t("Match your local moon sighting.")}>
             <select
               className={controlClass}
               value={data.settings.hijriOffset}
@@ -207,14 +209,21 @@ export function SettingsPage() {
             >
               {[-2, -1, 0, 1, 2].map((value) => (
                 <option key={value} value={value}>
-                  {value === 0 ? "No adjustment" : `${value > 0 ? "+" : ""}${value} day${Math.abs(value) === 1 ? "" : "s"}`}
+                  {value === 0
+                    ? t("No adjustment")
+                    : t(Math.abs(value) === 1 ? "{sign}{value} day" : "{sign}{value} days", { sign: value > 0 ? "+" : "", value })}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Language" hint="Malay is planned.">
-            <select className={controlClass} value="en" disabled>
+          <Field label={t("Language")}>
+            <select
+              className={controlClass}
+              value={data.settings.language}
+              onChange={(e) => data.setSettings({ language: e.target.value === "ms" ? "ms" : "en" })}
+            >
               <option value="en">English</option>
+              <option value="ms">Bahasa Melayu</option>
             </select>
           </Field>
         </div>
@@ -222,13 +231,13 @@ export function SettingsPage() {
 
       <Card>
         <h2 id="goal" className="font-display text-2xl text-ink">
-          Monthly goal
+          {t("Monthly goal")}
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-          Set how many fasting days you would like to complete each month (all categories). Use 0 for no goal.
+          {t("Set how many fasting days you would like to complete each month (all categories). Use 0 for no goal.")}
         </p>
         <div className="mt-4 max-w-xs">
-          <Field label="Fasts per month">
+          <Field label={t("Fasts per month")}>
             <input
               className={controlClass}
               type="number"
@@ -247,13 +256,13 @@ export function SettingsPage() {
 
       <Card>
         <h2 id="qada" className="font-display text-2xl text-ink">
-          Qada (make-up fasts)
+          {t("Qada (make-up fasts)")}
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-          Enter how many missed Ramadan days you still owe. Each completed record in the Qada category reduces the remaining count.
+          {t("Enter how many missed Ramadan days you still owe. Each completed record in the Qada category reduces the remaining count.")}
         </p>
         <div className="mt-4 max-w-xs">
-          <Field label="Days owed">
+          <Field label={t("Days owed")}>
             <input
               className={controlClass}
               type="number"
@@ -271,7 +280,7 @@ export function SettingsPage() {
       </Card>
 
       <Card>
-        <h2 className="font-display text-2xl text-ink">Fasting categories</h2>
+        <h2 className="font-display text-2xl text-ink">{t("Fasting categories")}</h2>
         <form
           className="mt-4 flex max-w-md flex-wrap items-end gap-3"
           onSubmit={(event) => {
@@ -282,20 +291,20 @@ export function SettingsPage() {
           }}
         >
           <div className="min-w-48 flex-1">
-            <Field label="Add custom category">
+            <Field label={t("Add custom category")}>
               <input className={controlClass} maxLength={LIMITS.category} value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />
             </Field>
           </div>
-          <Button type="submit">Add</Button>
+          <Button type="submit">{t("Add")}</Button>
         </form>
-        {categoryError ? <p role="alert" className="mt-2 text-sm text-[#8C2F2F]">{categoryError}</p> : null}
+        {categoryError ? <p role="alert" className="mt-2 text-sm text-[#8C2F2F]">{t(categoryError)}</p> : null}
         {customCategories.length > 0 ? (
           <ul className="mt-4 max-w-md divide-y divide-line">
             {customCategories.map((category) => (
               <li key={category.id} className="flex items-center justify-between py-2 text-sm text-ink">
                 {category.name}
                 <Button variant="ghost" onClick={() => setCategoryError(data.deleteCategory(category.id))}>
-                  Remove
+                  {t("Remove")}
                 </Button>
               </li>
             ))}
@@ -304,9 +313,9 @@ export function SettingsPage() {
       </Card>
 
       <Card>
-        <h2 className="font-display text-2xl text-ink">Your data</h2>
+        <h2 className="font-display text-2xl text-ink">{t("Your data")}</h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-          Everything is stored on this device only. Export a backup before clearing browser data.
+          {t("Everything is stored on this device only. Export a backup before clearing browser data.")}
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button
@@ -322,16 +331,16 @@ export function SettingsPage() {
               })
             }
           >
-            Export backup (JSON)
+            {t("Export backup (JSON)")}
           </Button>
           <Button
             variant="secondary"
             onClick={() => downloadCsv(recordsToCsv(data.records, data.categories), `sawmtrack-records-${todayISO()}.csv`)}
           >
-            Export records (CSV)
+            {t("Export records (CSV)")}
           </Button>
           <label className="inline-flex cursor-pointer items-center rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-muted-surface focus-within:outline-2">
-            Import backup
+            {t("Import backup")}
             <input
               type="file"
               accept="application/json,.json"
@@ -341,27 +350,27 @@ export function SettingsPage() {
                 event.target.value = "";
                 if (!file) return;
                 if (file.size > 10_000_000) {
-                  setBackupMessage({ ok: false, text: "That file is too large to be a backup." });
+                  setBackupMessage({ ok: false, text: t("That file is too large to be a backup.") });
                   return;
                 }
                 file
                   .text()
                   .then((text) => {
                     const result = parseBackup(JSON.parse(text) as unknown);
-                    if (!result.ok) setBackupMessage({ ok: false, text: result.error });
+                    if (!result.ok) setBackupMessage({ ok: false, text: t(result.error) });
                     else setPendingImport(result);
                   })
-                  .catch(() => setBackupMessage({ ok: false, text: "That file could not be read as JSON." }));
+                  .catch(() => setBackupMessage({ ok: false, text: t("That file could not be read as JSON.") }));
               }}
             />
           </label>
           <Button variant="danger" onClick={() => setConfirmReset(true)}>
-            Delete all data
+            {t("Delete all data")}
           </Button>
         </div>
         {backupMessage ? (
           <p role="status" className={`mt-4 text-sm ${backupMessage.ok ? "text-primary" : "text-[#8C2F2F]"}`}>
-            {backupMessage.text}
+            {t(backupMessage.text)}
           </p>
         ) : null}
       </Card>
@@ -369,28 +378,28 @@ export function SettingsPage() {
 
       <ConfirmDialog
         open={pendingImport !== null}
-        title="Replace your data with this backup?"
-        body="Records, schedules and journal entries currently on this device will be replaced."
-        confirmLabel="Replace data"
+        title={t("Replace your data with this backup?")}
+        body={t("Records, schedules and journal entries currently on this device will be replaced.")}
+        confirmLabel={t("Replace data")}
         onClose={() => setPendingImport(null)}
         onConfirm={() => {
           if (pendingImport?.ok) {
             data.importSnapshot(pendingImport.snapshot);
-            setBackupMessage({ ok: true, text: "Backup imported." });
+            setBackupMessage({ ok: true, text: t("Backup imported.") });
           }
           setPendingImport(null);
         }}
       />
       <ConfirmDialog
         open={confirmReset}
-        title="Delete all data?"
-        body="All records, schedules, journal entries and custom categories on this device will be permanently deleted. Export a backup first if you may need it."
-        confirmLabel="Delete everything"
+        title={t("Delete all data?")}
+        body={t("All records, schedules, journal entries and custom categories on this device will be permanently deleted. Export a backup first if you may need it.")}
+        confirmLabel={t("Delete everything")}
         onClose={() => setConfirmReset(false)}
         onConfirm={() => {
           data.resetAll();
           setConfirmReset(false);
-          setBackupMessage({ ok: true, text: "All data deleted." });
+          setBackupMessage({ ok: true, text: t("All data deleted.") });
         }}
       />
     </div>
