@@ -15,11 +15,13 @@ import { completedCount, periodStats } from "../../services/statistics.ts";
 import { fastingStreaks } from "../../services/streaks.ts";
 import { formatHijri } from "../../services/hijri.ts";
 import { qadaProgress } from "../../services/qada.ts";
+import { monthlyGoalProgress } from "../../services/goals.ts";
 import { specialDaysFor, upcomingSpecialDays } from "../../services/sunnah.ts";
 import { activeSchedule, plannedDayType, upcomingFastingDates } from "../../services/schedules.ts";
 import { addDays, formatLongDate, formatMediumDate, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
 import { formatPercent } from "../../lib/format.ts";
 import { cx } from "../../lib/cx.ts";
+import { STATUS_BADGE, STATUS_LABEL } from "../../lib/status.ts";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -49,6 +51,7 @@ export function DashboardPage() {
   const todaySpecial = specialDaysFor(today, offset);
   const specialAhead = upcomingSpecialDays(addDays(today, 1), 4, offset);
   const qada = qadaProgress(data.settings.qadaOwed, data.records);
+  const goal = monthlyGoalProgress(data.settings.monthlyGoal, data.records, year, monthNumber, today);
 
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
   const monday = addDays(today, -weekday);
@@ -257,6 +260,47 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      {goal ? (
+        <Card>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl text-ink">Monthly goal</h2>
+            <span className="text-sm text-muted">
+              {goal.completed} of {goal.goal} fasts
+            </span>
+          </div>
+          <div
+            className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted-surface"
+            role="progressbar"
+            aria-label="Monthly goal progress"
+            aria-valuemin={0}
+            aria-valuemax={goal.goal}
+            aria-valuenow={Math.min(goal.completed, goal.goal)}
+          >
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (goal.completed / goal.goal) * 100)}%` }} />
+          </div>
+          <p className="mt-3 text-sm text-muted">
+            {goal.completed >= goal.goal
+              ? "Goal reached this month. Alhamdulillah."
+              : !goal.reachable
+                ? "This month's goal can no longer be reached. Keep going and aim for next month."
+                : goal.behind
+                  ? `A little behind pace: about ${Math.ceil(goal.expectedByNow)} would be on track by today.`
+                  : `On track. ${goal.goal - goal.completed} to go in ${goal.daysLeft} days.`}
+          </p>
+        </Card>
+      ) : null}
+
+      <Link
+        to="/ramadan"
+        className="flex items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-5 hover:bg-muted-surface"
+      >
+        <span>
+          <span className="block font-display text-2xl text-ink">Ramadan tracker</span>
+          <span className="text-sm text-muted">Log each day of Ramadan as fasted, missed or exempt.</span>
+        </span>
+        <span aria-hidden="true" className="text-accent">→</span>
+      </Link>
+
       <Card>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-ink">Recent activity</h2>
@@ -276,15 +320,8 @@ export function DashboardPage() {
                   </Link>
                   <p className="text-sm text-muted">{categoryName(data.categories, record.categoryId)}</p>
                 </div>
-                <span
-                  className={cx(
-                    "rounded-full px-3 py-1 text-xs font-medium",
-                    record.status === "completed"
-                      ? "bg-[#E5F4EA] text-[#145C38] dark:bg-[#1A3A2C] dark:text-[#B7E2C8]"
-                      : "bg-[#F8E8E4] text-[#8C2F2F] dark:bg-[#3A2222] dark:text-[#F0C2C2]",
-                  )}
-                >
-                  {record.status === "completed" ? "Completed" : "Missed"}
+                <span className={cx("rounded-full px-3 py-1 text-xs font-medium", STATUS_BADGE[record.status])}>
+                  {STATUS_LABEL[record.status]}
                 </span>
               </li>
             ))}

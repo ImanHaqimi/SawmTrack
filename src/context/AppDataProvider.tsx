@@ -27,6 +27,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const saved = useRef<AppSnapshot | null>(null);
   const snapshotRef = useRef<AppSnapshot | null>(null);
+  const pendingLabel = useRef<string | null>(null);
+  const [undoState, setUndoState] = useState<{ label: string; previous: AppSnapshot } | null>(null);
   snapshotRef.current = snapshot;
 
   useEffect(() => {
@@ -68,8 +70,28 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   const update = useCallback((recipe: (current: AppSnapshot) => AppSnapshot) => {
-    setSnapshot((current) => (current ? recipe(current) : current));
+    const current = snapshotRef.current;
+    if (!current) return;
+    const next = recipe(current);
+    const label = pendingLabel.current;
+    pendingLabel.current = null;
+    if (next === current) return;
+    snapshotRef.current = next;
+    setSnapshot(next);
+    if (label) setUndoState({ label, previous: current });
   }, []);
+
+  const performUndo = useCallback(() => {
+    setUndoState((state) => {
+      if (state) {
+        snapshotRef.current = state.previous;
+        setSnapshot(state.previous);
+      }
+      return null;
+    });
+  }, []);
+
+  const dismissUndo = useCallback(() => setUndoState(null), []);
 
   const setDisplayName = useCallback(
     (name: string) => {
@@ -132,6 +154,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         return "Choose a fasting category.";
       }
       const notes = draft.notes.trim().slice(0, LIMITS.notes);
+      pendingLabel.current = "Record saved";
       update((snap) => {
         if (!snap.categories.some((category) => category.id === draft.categoryId)) return snap;
         const now = new Date().toISOString();
@@ -168,6 +191,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const deleteRecord = useCallback(
     (id: string) => {
+      pendingLabel.current = "Record deleted";
       update((snap) => ({ ...snap, records: snap.records.filter((record) => record.id !== id) }));
     },
     [update],
@@ -178,6 +202,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       if (!parseDateOnly(draft.date)) return "Enter a valid date.";
       const content = draft.content.trim().slice(0, LIMITS.journal);
       if (!content) return "Write a reflection before saving.";
+      pendingLabel.current = "Entry saved";
       update((snap) => {
         const now = new Date().toISOString();
         const id = draft.id ?? crypto.randomUUID();
@@ -204,6 +229,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const deleteJournal = useCallback(
     (id: string) => {
+      pendingLabel.current = "Entry deleted";
       update((snap) => ({ ...snap, journals: snap.journals.filter((entry) => entry.id !== id) }));
     },
     [update],
@@ -254,6 +280,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return {
       ...snapshot,
       persistError,
+      undo: undoState ? { label: undoState.label } : null,
+      performUndo,
+      dismissUndo,
       setDisplayName,
       setSettings,
       createSchedule,
@@ -270,6 +299,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [
     snapshot,
     persistError,
+    undoState,
+    performUndo,
+    dismissUndo,
     setDisplayName,
     setSettings,
     createSchedule,

@@ -44,6 +44,15 @@ export function periodStats(
   }
 
   const ranged = records.filter((record) => inRange(record.date, start, end));
+  // Days the user marked exempt are excused: they leave the "planned so far" count.
+  const exemptDates = new Set(
+    ranged
+      .filter((record) => record.categoryId === "puasa_daud" && record.status === "exempt")
+      .map((record) => record.date),
+  );
+  for (const date of exemptDates) {
+    if (planned.has(date) && isOnOrBefore(date, today)) scheduledToDate -= 1;
+  }
   const seen = new Set<string>();
   let completedOnPlan = 0;
   for (const record of ranged) {

@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
 import {
   BookOpen,
   CalendarDays,
@@ -22,7 +23,13 @@ const NAV = [
 ];
 
 export function AppShell() {
-  const { persistError } = useAppData();
+  const { persistError, undo, performUndo, dismissUndo } = useAppData();
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(dismissUndo, 8000);
+    return () => window.clearTimeout(timer);
+  }, [undo, dismissUndo]);
 
   return (
     <div className="min-h-dvh">
@@ -82,6 +89,17 @@ export function AppShell() {
         </main>
       </div>
 
+      {undo ? (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-full bg-[#0E3328] px-5 py-3 text-sm text-[#F7F4EB] shadow-lg md:bottom-6"
+        >
+          <span>{undo.label}</span>
+          <button type="button" className="font-medium text-[#E0C37A] underline-offset-4 hover:underline" onClick={performUndo}>
+            Undo
+          </button>
+        </div>
+      ) : null}
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:hidden"
         aria-label="Main"

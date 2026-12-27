@@ -76,14 +76,22 @@ function RecordForm({
               ))}
             </select>
           </Field>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <Choice pressed={status === "completed"} onClick={() => setStatus("completed")}>
               Completed
             </Choice>
             <Choice pressed={status === "missed"} onClick={() => setStatus("missed")}>
               Missed
             </Choice>
+            <Choice pressed={status === "exempt"} onClick={() => setStatus("exempt")}>
+              Exempt
+            </Choice>
           </div>
+          {status === "exempt" ? (
+            <p className="text-xs leading-5 text-muted">
+              Exempt days (travel, illness, or another valid reason) are not counted as missed and do not break your streak.
+            </p>
+          ) : null}
           <Field label="Notes" hint={`${notes.trim().length}/${LIMITS.notes}`}>
             <textarea
               className={`${controlClass} min-h-24 resize-y`}

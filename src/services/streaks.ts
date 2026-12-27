@@ -35,8 +35,8 @@ export function fastingStreaks(
     if (state === "completed") {
       run += 1;
       longest = Math.max(longest, run);
-    } else if (date === today && state === undefined) {
-      // still undecided today: neither extends nor breaks
+    } else if (state === "exempt" || (date === today && state === undefined)) {
+      // exempt days and an undecided today neither extend nor break the streak
     } else {
       run = 0;
     }

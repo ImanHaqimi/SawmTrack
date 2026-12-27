@@ -8,6 +8,7 @@ import { plannedDayType } from "../../services/schedules.ts";
 export const HEAT_TONE: Record<DayTone, string> = {
   completed: "bg-[#1F7A56]",
   missed: "bg-[#C45B4D]",
+  exempt: "bg-[#7C93B8]",
   other: "bg-[#C6A45A]",
   scheduled: "bg-[#A9D3BC] dark:bg-[#2E5A47]",
   rest: "bg-[#E4E8DE] dark:bg-[#24342D]",
@@ -17,6 +18,7 @@ export const HEAT_TONE: Record<DayTone, string> = {
 const TONE_LABEL: Record<DayTone, string> = {
   completed: "completed",
   missed: "missed",
+  exempt: "exempt",
   other: "other fast",
   scheduled: "scheduled",
   rest: "rest day",
@@ -79,7 +81,7 @@ export function Heatmap({
 }
 
 export function HeatmapLegend() {
-  const items: DayTone[] = ["completed", "missed", "scheduled", "rest", "other"];
+  const items: DayTone[] = ["completed", "missed", "exempt", "scheduled", "rest", "other"];
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {items.map((tone) => (

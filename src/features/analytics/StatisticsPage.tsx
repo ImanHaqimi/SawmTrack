@@ -6,6 +6,8 @@ import { controlClass } from "../../components/ui/Field.tsx";
 import { useAppData } from "../../context/app-data.ts";
 import { categoryName } from "../../services/categories.ts";
 import { completedCount, monthlyCompletedTrend, periodStats } from "../../services/statistics.ts";
+import { computeAchievements } from "../../services/achievements.ts";
+import { fastingStreaks } from "../../services/streaks.ts";
 import { MONTH_LABELS, monthBounds, todayISO, yearBounds } from "../../lib/dates.ts";
 import { formatPercent } from "../../lib/format.ts";
 
@@ -20,6 +22,10 @@ export function StatisticsPage() {
   const bounds = month === 0 ? yearBounds(year) : monthBounds(year, month);
   const stats = bounds ? periodStats(data.schedules, data.records, bounds.start, bounds.end, today) : null;
   const trend = monthlyCompletedTrend(data.records, { year: currentYear, month: currentMonth }, 12);
+  const achievements = computeAchievements({
+    records: data.records,
+    longestStreak: fastingStreaks(data.schedules, data.records, today).longest,
+  });
   const max = Math.max(1, ...trend.map((point) => point.completed));
   const years = Array.from({ length: 6 }, (_, index) => currentYear - index);
   const label = month === 0 ? String(year) : `${MONTH_LABELS[month - 1]} ${year}`;
@@ -106,6 +112,29 @@ export function StatisticsPage() {
           </ul>
         </Card>
       </div>
+      <Card>
+        <h2 className="font-display text-2xl text-ink">Achievements</h2>
+        <p className="mt-1 text-sm text-muted">
+          {achievements.filter((item) => item.earned).length} of {achievements.length} earned
+        </p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {achievements.map((item) => (
+            <li
+              key={item.id}
+              className={`rounded-2xl border border-line p-4 ${item.earned ? "bg-muted-surface" : "opacity-70"}`}
+            >
+              <p className="text-sm font-medium text-ink">
+                {item.earned ? "★ " : ""}
+                {item.title}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted">{item.description}</p>
+              <p className="mt-2 text-xs text-muted">
+                {item.current}/{item.target}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Card>
       <Disclaimer />
     </div>
   );

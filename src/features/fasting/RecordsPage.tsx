@@ -9,6 +9,7 @@ import { useAppData } from "../../context/app-data.ts";
 import type { RecordDraft } from "../../context/app-data.ts";
 import { categoryName } from "../../services/categories.ts";
 import { formatMediumDate, todayISO } from "../../lib/dates.ts";
+import { STATUS_LABEL } from "../../lib/status.ts";
 import { RecordDialog } from "./RecordDialog.tsx";
 
 export function RecordsPage() {
@@ -65,6 +66,7 @@ export function RecordsPage() {
           <option value="all">All statuses</option>
           <option value="completed">Completed</option>
           <option value="missed">Missed</option>
+          <option value="exempt">Exempt</option>
         </select>
       </div>
 
@@ -99,7 +101,7 @@ export function RecordsPage() {
                     <span className="block text-sm font-medium text-ink">{formatMediumDate(record.date)}</span>
                     <span className="text-sm text-muted">
                       {categoryName(data.categories, record.categoryId)} ·{" "}
-                      {record.status === "completed" ? "Completed" : "Missed"}
+                      {STATUS_LABEL[record.status]}
                     </span>
                   </span>
                   {record.notes ? <span className="max-w-sm text-sm text-muted">{record.notes}</span> : null}

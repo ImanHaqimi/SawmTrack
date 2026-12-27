@@ -2,7 +2,7 @@ export type DayType = "fasting" | "rest";
 
 export type ScheduleType = "alternating";
 
-export type RecordStatus = "completed" | "missed";
+export type RecordStatus = "completed" | "missed" | "exempt";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -59,6 +59,8 @@ export interface Settings {
   hijriOffset: number;
   /** Missed Ramadan days the user says they still owe (user-entered). */
   qadaOwed: number;
+  /** Personal goal: completed fasting days per month (0 = no goal). */
+  monthlyGoal: number;
 }
 
 export interface AppSnapshot {

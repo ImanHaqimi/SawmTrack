@@ -17,7 +17,7 @@ import { allowedOption, ENERGY_LEVELS, MOODS } from "../services/journalOptions.
 import { repairSchedules } from "../services/schedules.ts";
 
 const THEMES = new Set<ThemePreference>(["light", "dark", "system"]);
-const STATUSES = new Set<RecordStatus>(["completed", "missed"]);
+const STATUSES = new Set<RecordStatus>(["completed", "missed", "exempt"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,6 +56,7 @@ export function createDefaultSnapshot(): AppSnapshot {
       calendarDisplay: "gregorian",
       hijriOffset: 0,
       qadaOwed: 0,
+      monthlyGoal: 0,
     },
     schedules: [],
     records: [],
@@ -89,6 +90,7 @@ function readSettings(value: unknown): Settings {
     calendarDisplay: calendarDisplay === "hijri" ? ("hijri" as CalendarDisplay) : ("gregorian" as CalendarDisplay),
     hijriOffset: clampInt(source.hijriOffset, -2, 2),
     qadaOwed: clampInt(source.qadaOwed, 0, 1000),
+    monthlyGoal: clampInt(source.monthlyGoal, 0, 31),
   };
 }
 

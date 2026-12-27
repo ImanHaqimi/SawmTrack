@@ -26,6 +26,9 @@ export interface JournalDraft {
 
 export interface AppData extends AppSnapshot {
   persistError: string | null;
+  undo: { label: string } | null;
+  performUndo: () => void;
+  dismissUndo: () => void;
   setDisplayName: (name: string) => void;
   setSettings: (partial: Partial<Settings>) => void;
   createSchedule: (startDate: string, startDayType: DayType) => string | null;

@@ -7,6 +7,7 @@ import { Choice, Field, controlClass } from "../../components/ui/Field.tsx";
 import { ConfirmDialog } from "../../components/ui/Modal.tsx";
 import { useAppData } from "../../context/app-data.ts";
 import { downloadBackup } from "../../repositories/backup.ts";
+import { downloadCsv, recordsToCsv } from "../../repositories/csv.ts";
 import { parseBackup } from "../../repositories/normalize.ts";
 import { activeSchedule } from "../../services/schedules.ts";
 import { buildFastingIcs, downloadIcs, fastingDatesToExport } from "../../services/calendarExport.ts";
@@ -220,6 +221,31 @@ export function SettingsPage() {
       </Card>
 
       <Card>
+        <h2 id="goal" className="font-display text-2xl text-ink">
+          Monthly goal
+        </h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+          Set how many fasting days you would like to complete each month (all categories). Use 0 for no goal.
+        </p>
+        <div className="mt-4 max-w-xs">
+          <Field label="Fasts per month">
+            <input
+              className={controlClass}
+              type="number"
+              min={0}
+              max={31}
+              inputMode="numeric"
+              value={data.settings.monthlyGoal}
+              onChange={(e) => {
+                const value = Math.floor(Number(e.target.value));
+                data.setSettings({ monthlyGoal: Number.isFinite(value) ? Math.min(31, Math.max(0, value)) : 0 });
+              }}
+            />
+          </Field>
+        </div>
+      </Card>
+
+      <Card>
         <h2 id="qada" className="font-display text-2xl text-ink">
           Qada (make-up fasts)
         </h2>
@@ -297,6 +323,12 @@ export function SettingsPage() {
             }
           >
             Export backup (JSON)
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => downloadCsv(recordsToCsv(data.records, data.categories), `sawmtrack-records-${todayISO()}.csv`)}
+          >
+            Export records (CSV)
           </Button>
           <label className="inline-flex cursor-pointer items-center rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-muted-surface focus-within:outline-2">
             Import backup

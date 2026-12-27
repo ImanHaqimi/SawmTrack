@@ -22,10 +22,12 @@ import {
   todayISO,
 } from "../../lib/dates.ts";
 import { cx } from "../../lib/cx.ts";
+import { STATUS_LABEL } from "../../lib/status.ts";
 
 const TONE_CLASS: Record<DayTone, string> = {
   completed: "bg-[#E5F4EA] text-[#145C38] dark:bg-[#1A3A2C] dark:text-[#B7E2C8]",
   missed: "bg-[#F8E8E4] text-[#8C2F2F] dark:bg-[#3A2222] dark:text-[#F0C2C2]",
+  exempt: "bg-[#E8EDF4] text-[#33496B] dark:bg-[#222C3A] dark:text-[#BCCBE4]",
   other: "bg-[#F8F1DE] text-[#6E5816] dark:bg-[#3A3220] dark:text-[#E7D7A8]",
   scheduled: "bg-[#E7F2E4] text-[#174C3C] dark:bg-[#24382E] dark:text-[#D5E6D8]",
   rest: "bg-[#F1EFE8] text-[#5C6B63] dark:bg-[#1C2622] dark:text-[#A8B5AE]",
@@ -35,6 +37,7 @@ const TONE_CLASS: Record<DayTone, string> = {
 const LEGEND: Array<{ tone: DayTone; label: string }> = [
   { tone: "completed", label: "Completed fasting" },
   { tone: "missed", label: "Missed planned fasting" },
+  { tone: "exempt", label: "Exempt" },
   { tone: "scheduled", label: "Scheduled fasting" },
   { tone: "rest", label: "Rest day" },
   { tone: "other", label: "Other fasting category" },
@@ -53,13 +56,19 @@ export function CalendarPage() {
   const journals = data.journals.filter((entry) => entry.date === selected);
 
   const openDraft = (recordId?: string) => {
-    const existing = selectedRecords.find((record) => record.id === recordId) ?? selectedRecords.find((record) => record.categoryId === "puasa_daud");
+    const existing = selectedRecords.find((record) => record.id === recordId);
+    if (existing) {
+      setDraft({ id: existing.id, date: selected, categoryId: existing.categoryId, status: existing.status, notes: existing.notes });
+      return;
+    }
+    // New record: prefer the first category with no record on this day, so a second fast can be added.
+    const used = new Set(selectedRecords.map((record) => record.categoryId));
+    const free = data.categories.find((category) => !used.has(category.id));
     setDraft({
-      id: recordId ? existing?.id : undefined,
       date: selected,
-      categoryId: existing?.categoryId ?? "puasa_daud",
-      status: existing?.status ?? "completed",
-      notes: recordId ? existing?.notes ?? "" : "",
+      categoryId: used.has("puasa_daud") ? (free?.id ?? "puasa_daud") : "puasa_daud",
+      status: "completed",
+      notes: "",
     });
   };
 
@@ -164,7 +173,7 @@ export function CalendarPage() {
               <li key={record.id}>
                 <button type="button" className="w-full rounded-2xl bg-muted-surface px-3 py-3 text-left" onClick={() => openDraft(record.id)}>
                   <span className="block text-sm font-medium text-ink">{categoryName(data.categories, record.categoryId)}</span>
-                  <span className="text-sm text-muted">{record.status === "completed" ? "Completed" : "Missed"}</span>
+                  <span className="text-sm text-muted">{STATUS_LABEL[record.status]}</span>
                   {record.notes ? <span className="mt-1 block text-sm text-muted">{record.notes}</span> : null}
                 </button>
               </li>
