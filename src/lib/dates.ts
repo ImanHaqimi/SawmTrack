@@ -1,3 +1,10 @@
+let activeLocale = "en-GB";
+
+/** Locale used by the display formatters below (set from the language setting). */
+export function setDateLocale(locale: string): void {
+  activeLocale = locale;
+}
+
 export interface CalendarDate {
   year: number;
   month: number;
@@ -142,7 +149,7 @@ function utcDate(iso: string): Date | null {
 export function formatLongDate(iso: string): string {
   const date = utcDate(iso);
   if (!date) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(activeLocale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -154,7 +161,7 @@ export function formatLongDate(iso: string): string {
 export function formatMediumDate(iso: string): string {
   const date = utcDate(iso);
   if (!date) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(activeLocale, {
     day: "numeric",
     month: "short",
     year: "numeric",

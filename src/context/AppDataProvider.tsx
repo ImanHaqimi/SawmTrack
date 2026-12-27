@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppSnapshot, DayType, FastingRecord, FastingSchedule, Settings } from "../types/domain.ts";
 import { LIMITS } from "../lib/limits.ts";
-import { parseDateOnly } from "../lib/dates.ts";
+import { parseDateOnly, setDateLocale } from "../lib/dates.ts";
+import { dateLocale } from "../i18n/index.ts";
 import { applyTheme } from "../lib/theme.ts";
 import { isBuiltInCategory } from "../services/categories.ts";
 import { allowedOption, ENERGY_LEVELS, MOODS } from "../services/journalOptions.ts";
@@ -58,6 +59,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [snapshot]);
 
   const theme = snapshot?.settings.theme;
+  const language = snapshot?.settings.language;
+  if (language) setDateLocale(dateLocale(language));
+  useEffect(() => {
+    if (language) document.documentElement.lang = language === "ms" ? "ms" : "en";
+  }, [language]);
   useEffect(() => {
     if (!theme) return;
     applyTheme(theme);

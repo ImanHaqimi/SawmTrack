@@ -86,7 +86,7 @@ function readSettings(value: unknown): Settings {
   const calendarDisplay = source.calendarDisplay;
   return {
     theme: typeof theme === "string" && THEMES.has(theme as ThemePreference) ? (theme as ThemePreference) : "system",
-    language: language === "en" ? ("en" as LanguagePreference) : "en",
+    language: language === "ms" ? ("ms" as LanguagePreference) : ("en" as LanguagePreference),
     calendarDisplay: calendarDisplay === "hijri" ? ("hijri" as CalendarDisplay) : ("gregorian" as CalendarDisplay),
     hijriOffset: clampInt(source.hijriOffset, -2, 2),
     qadaOwed: clampInt(source.qadaOwed, 0, 1000),

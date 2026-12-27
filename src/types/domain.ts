@@ -6,7 +6,7 @@ export type RecordStatus = "completed" | "missed" | "exempt";
 
 export type ThemePreference = "light" | "dark" | "system";
 
-export type LanguagePreference = "en";
+export type LanguagePreference = "en" | "ms";
 
 export type CalendarDisplay = "gregorian" | "hijri";
 
