@@ -79,3 +79,13 @@ test("records can be exported as CSV", async ({ page }) => {
   await page.getByRole("button", { name: "Export records (CSV)" }).click();
   expect((await download).suggestedFilename()).toMatch(/^sawmtrack-records-\d{4}-\d{2}-\d{2}\.csv$/);
 });
+
+test("the interface can be switched to Malay and back", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Language").selectOption("ms");
+  await expect(page.getByRole("heading", { name: "Tetapan" }).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ms");
+  await page.getByLabel("Bahasa").selectOption("en");
+  await expect(page.getByRole("heading", { name: "Settings" }).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});

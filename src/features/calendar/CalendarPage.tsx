@@ -158,7 +158,7 @@ export function CalendarPage() {
           ) : null}
           {specialDaysFor(selected, data.settings.hijriOffset).length > 0 ? (
             <p className="mt-2 text-sm text-accent">
-              {specialDaysFor(selected, data.settings.hijriOffset).map((item) => item.label).join(" · ")}
+              {specialDaysFor(selected, data.settings.hijriOffset).map((item) => t(item.label)).join(" · ")}
             </p>
           ) : null}
           <p className="mt-3 text-sm text-ink">
